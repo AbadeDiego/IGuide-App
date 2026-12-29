@@ -38,6 +38,9 @@ def find(label, timeout=75, tap=False):
 adb('shell','am','start','-W','-n','br.com.iguide.cabrobo/.MainActivity')
 find('^Ativar acessibilidade$',tap=True)
 find('Padim|horizonte sertanejo',tap=True)
+app='br.com.iguide.cabrobo'
+pid=adb('shell','pidof',app).strip()
+assert pid
 find('Libras com Lia',tap=True)
 find('Fechar Libras|Qualidade do avatar|iGuide · Lia')
 find(r'0:0[1-9]|0:[1-5][0-9]',timeout=180)
@@ -49,3 +52,22 @@ adb('shell','input','keyevent','KEYCODE_BACK')
 find('Voltar à história')
 adb('shell','input','keyevent','KEYCODE_BACK')
 find('Libras com Lia')
+
+# O processo gráfico da WebView pode terminar ao sair. Verificar o processo
+# nativo, uma segunda inicialização e o avanço efetivo da nova narração.
+time.sleep(3)
+assert adb('shell','pidof',app).strip()==pid
+find('Libras com Lia',tap=True)
+find('Fechar Libras|Qualidade do avatar|iGuide · Lia')
+find(r'0:(?:0[5-9]|[1-5][0-9])',timeout=150)
+find('Pausar',tap=True)
+find('Retomar',tap=True)
+find('Pausar')
+find('Voltar à história',tap=True)
+find('Libras com Lia')
+time.sleep(3)
+assert adb('shell','pidof',app).strip()==pid
+find('Voltar aos pontos de Cabrobó',tap=True)
+find('Ativar guia')
+assert adb('shell','pidof',app).strip()==pid
+print('OK duas sessões offline e navegação sem reiniciar o app')
