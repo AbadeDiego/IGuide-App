@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,statSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {distance, storiesInRange, formatDistance} from '../src/geo.js';
+import {pilotCatalog} from '../src/catalogValidation.js';
+import {cues} from '../src/cues.js';
+import stories from '../src/stories.json' with {type:'json'};
+import config from '../app.json' with {type:'json'};
+
+const located=stories.filter(s=>s.latitude!==null);
+const here={...located[0],accuracy:5};
+test('13 pontos geográficos e 10 referências sem GPS',()=>{
+  assert.equal(located.length,13);
+  assert.equal(stories.length,23);
+  assert.equal(new Set(stories.map(s=>s.id)).size,23);
+  for(const item of located) {
+    assert.equal(storiesInRange({...item,accuracy:5},stories)[0].id,item.id);
+  }
+});
+test('distância e apresentação em português',()=>{
+  assert.equal(distance(here,here),0);
+  assert.ok(Math.abs(distance({latitude:0,longitude:0},{latitude:0,longitude:1})-111195)<1);
+  assert.equal(formatDistance(1500),'1,5 km');
+  assert.equal(formatDistance(52),'50 m');
+});
+test('precisão insuficiente, coordenadas inválidas ou passeio distante',()=>{
+  for (const sample of [null, {...here,accuracy:null},{...here,accuracy:76},{...here,accuracy:-1},{...here,accuracy:NaN},{...here,latitude:91},{...here,longitude:190},{...here,latitude:0}]) {
+    assert.deepEqual(storiesInRange(sample,stories),[]);
+  }
+});
+test('ordem de proximidade em raios sobrepostos',()=>{
+  const near={...here,latitude:here.latitude+.0001,id:'near'};
+  assert.deepEqual(storiesInRange(here,[near,here]),[here,near]);
+});
+test('catálogo remoto mantém ordem e associações mesmo fora de ordem',()=>{
+  assert.deepEqual(pilotCatalog(stories.toReversed(),stories).map(s=>s.id),stories.map(s=>s.id));
+});
+test('atualização incompleta, duplicada ou inválida conserva o catálogo local',()=>{
+  for(const data of [null,[],stories.slice(1),[...stories,here],[stories[1],...stories.slice(1)]]) {
+    assert.equal(pilotCatalog(data,stories),null);
+  }
+  for(const invalid of [{radius:-1},{name:''},{latitude:120},{transcript:null}]) {
+    assert.equal(pilotCatalog([{...here,...invalid},...stories.slice(1)],stories),null);
+  }
+});
+test('recusa vídeo sem HTTPS',()=>{
+  const data=[{...here,videoUrl:'http://exemplo.test/video'},...stories.slice(1)];
+  assert.equal(pilotCatalog(data,stories)[0].videoUrl,null);
+});
+test('ícone opaco 1024 × 1024 e identificadores de distribuição',()=>{
+  const icon=readFileSync(config.expo.icon);
+  assert.equal(icon.readUInt32BE(16),1024);
+  assert.equal(icon.readUInt32BE(20),1024);
+  assert.equal(icon[25],2);
+  assert.equal(config.expo.android.package,config.expo.ios.bundleIdentifier);
+  assert.ok(config.expo.android.blockedPermissions.includes('android.permission.RECORD_AUDIO'));
+});
+for(const {id} of located) test('mídia e legendas de '+id,()=>{
+  const audio='assets/'+id+'.mp3';
+  assert.ok(statSync(audio).size>100000);
+  assert.ok(statSync('assets/'+id+'.jpg').size>1000);
+  const lines=cues[id];
+  assert.ok(lines.length>2);
+  assert.ok(lines.every(([time,text],i)=>text.trim() && time>=0 && (!i||time>lines[i-1][0])));
+  if(process.env.CHECK_MEDIA==='1'){
+    const seconds=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',audio]));
+    assert.ok(lines.at(-1)[0]<seconds);
+    execFileSync('ffmpeg',['-v','error','-xerror','-i',audio,'-f','null','-']);
+  }
+});

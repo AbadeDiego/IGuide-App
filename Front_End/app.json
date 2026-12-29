@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "iGuide Cabrobó",
+    "slug": "iguide-cabrobo",
+    "scheme": "iguidecabrobo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "br.com.iguide.cabrobo",
+      "supportsTablet": false,
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "pt_BR"
+      }
+    },
+    "android": {
+      "package": "br.com.iguide.cabrobo",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0C1042"
+      },
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "com.google.android.gms.permission.AD_ID"
+      ],
+      "allowBackup": false
+    },
+    "web": {
+      "name": "iGuide Cabrobó",
+      "shortName": "iGuide",
+      "lang": "pt-BR",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O iGuide compara sua localização com os atrativos de Cabrobó para registrar visitas e avisar quando você estiver perto.",
+          "locationAlwaysAndWhenInUsePermission": "O iGuide usa sua localização durante a exploração para avisar quando você passar perto de uma história, inclusive com a tela apagada.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0C1042",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}
