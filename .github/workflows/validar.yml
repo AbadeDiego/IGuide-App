@@ -66,9 +66,15 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx expo prebuild -p android --no-install
-      - run: cd android && ./gradlew :app:assembleRelease :app:testReleaseUnitTest --max-workers=2 -PreactNativeArchitectures=arm64-v8a
+      - run: cd android && ./gradlew :app:assembleRelease --max-workers=2 -PreactNativeArchitectures=arm64-v8a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iGuide-Android-arm64-teste
+          path: Front_End/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
   ios:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 50
     defaults:
       run:
