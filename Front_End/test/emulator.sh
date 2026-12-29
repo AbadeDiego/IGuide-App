@@ -3,9 +3,12 @@ set -euo pipefail
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 image='system-images;android-35;google_apis;x86_64'
 timeout 240 sdkmanager --install 'emulator' "$image" >/dev/null
-avdmanager create avd -f -n LiaTest -k "$image" --device pixel_6 <<<no
-printf '\ndisk.dataPartition.size=2048M\nhw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=420\n' >> "$HOME/.android/avd/LiaTest.avd/config.ini"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/iga-avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --path "$ANDROID_AVD_HOME/LiaTest.avd" -f -n LiaTest -k "$image" --device pixel_6 <<<no
+printf '\ndisk.dataPartition.size=2048M\nhw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=420\n' >> "$ANDROID_AVD_HOME/LiaTest.avd/config.ini"
 df -h "$HOME"
+emulator -list-avds
 emulator -accel-check
 adb start-server
 function stop_emulator() {
