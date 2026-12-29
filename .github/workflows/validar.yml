@@ -2,6 +2,10 @@ name: Validar iGuide
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'Front_End/test/lia_android.py'
+      - 'Front_End/test/emulator.sh'
+      - '.github/workflows/emulador.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -74,28 +78,6 @@ jobs:
           path: Front_End/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
-  android-emulator:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: Front_End
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: npm ci
-      - run: npx expo prebuild -p android --no-install
-      - run: cd android && ./gradlew :app:assembleRelease --max-workers=2 -PreactNativeArchitectures=x86_64
-      - name: Acesso ao KVM do executor temporário
-        run: sudo chown "$(id -un)" /dev/kvm
-      - name: Exercitar a Lia sem rede no emulador
-        run: bash test/emulator.sh
   ios:
     runs-on: macos-26-intel
     timeout-minutes: 50

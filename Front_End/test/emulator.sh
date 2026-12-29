@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-image='system-images;android-36;google_apis;x86_64'
-sdkmanager --install 'emulator' "$image" >/dev/null
-avdmanager create avd -n LiaTest -k "$image" --device pixel_6 <<<no
-emulator -avd LiaTest -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -memory 4096 >/tmp/lia-emulator.log 2>&1 &
+image='system-images;android-35;google_apis;x86_64'
+timeout 240 sdkmanager --install 'emulator' "$image" >/dev/null
+avdmanager create avd -f -n LiaTest -k "$image" --device pixel_6 <<<no
+printf '\ndisk.dataPartition.size=2048M\nhw.lcd.width=1080\nhw.lcd.height=2340\nhw.lcd.density=420\n' >> "$HOME/.android/avd/LiaTest.avd/config.ini"
+df -h "$HOME"
+emulator -accel-check
+adb start-server
+function stop_emulator() {
+  tail -35 /tmp/lia-emulator.log || true
+  timeout 10 adb logcat -d -s ReactNativeJS:E AndroidRuntime:E chromium:E | tail -60 || true
+  kill "$pid" || true
+}
+emulator -avd LiaTest -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -camera-back none -memory 3072 -cores 2 >/tmp/lia-emulator.log 2>&1 &
 pid=$!
-trap 'adb logcat -d -s ReactNativeJS:E AndroidRuntime:E chromium:E | tail -60 || true; tail -12 /tmp/lia-emulator.log; kill "$pid" || true' EXIT
-timeout 150 adb wait-for-device
-timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
-adb shell input keyevent 82
-adb install android/app/build/outputs/apk/release/app-release.apk
-adb shell svc wifi disable
-adb shell svc data disable
-python3 test/lia_android.py
+trap stop_emulator EXIT
+for attempt in {1..100}; do
+  kill -0 "$pid" || exit 1
+  if timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 2
+done
+timeout 10 adb shell getprop sys.boot_completed | grep -q 1
+timeout 10 adb shell input keyevent 82
+timeout 90 adb install android/app/build/outputs/apk/release/app-release.apk
+timeout 15 adb shell svc wifi disable
+timeout 15 adb shell svc data disable
+timeout 380 python3 test/lia_android.py
