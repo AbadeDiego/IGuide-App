@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+credentials.json
+*.aab
+*.apk
+*.ipa
+*.log
+.DS_Store
