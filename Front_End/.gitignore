@@ -5,3 +5,7 @@ android/
 ios/
 .env
 .env.local
+
+.lia-cache/
+public/lia/
+dist-web/

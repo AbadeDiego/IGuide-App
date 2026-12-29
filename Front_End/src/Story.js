@@ -1,5 +1,7 @@
 import * as Speech from 'expo-speech';
-import React, {useEffect, useState} from 'react';
+import {Lia} from './Lia';
+import {useAccess} from './Access';
+import React, {useEffect, useRef, useState} from 'react';
 import {Image, Modal, Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAudioPlayer, useAudioPlayerStatus} from 'expo-audio';
@@ -38,7 +40,34 @@ export function Story({story,saved,saving,onSave,onClose}) {
   const source = story.video ?? story.videoUrl;
   const player=useAudioPlayer(story.audio ?? null, {updateInterval:200});
   const status=useAudioPlayerStatus(player);
-  const [captions,setCaptions]=useState(true);
+  const {enabled,prefs,update}=useAccess();
+  const captions=enabled && prefs.captions;
+  const [session,setSession]=useState(null);
+  const [failed,setFailed]=useState(false);
+  const lia=useRef(null);
+  async function openLia(){
+    if(story.audio)player.pause();
+    if(describing){
+      setDescribing(false);
+      await Speech.stop().catch(()=>{});
+    }
+    setFailed(false);
+    setSession({name:story.name,id:story.id,time:story.audio?player.currentTime:0,rate:speed});
+  }
+  function leaveLia({time,rate}){
+    setSession(null);
+    if(!story.audio || !status.isLoaded)return;
+    if([0.8,1,1.25].includes(rate)){
+      player.setPlaybackRate(rate);
+      setSpeed(rate);
+    }
+    if(Number.isFinite(time))player.seekTo(Math.max(0,Math.min(status.duration,time))).catch(()=>{});
+  }
+  function unavailable(){
+    setSession(null);
+    setFailed(true);
+    setReading(true);
+  }
   const [speed,setSpeed]=useState(1);
   const cue = cues[story.id]?.findLast(([start])=>start<=status.currentTime);
   const progress=status.duration ? Math.min(100,100*status.currentTime/status.duration) : 0;
@@ -55,14 +84,18 @@ export function Story({story,saved,saving,onSave,onClose}) {
     setHistorical(false);
     player.play();
   }
-  return <Modal visible presentationStyle="fullScreen" animationType="slide" onRequestClose={onClose}>
-    <SafeAreaView style={s.root}><View style={s.phone}>
+  return <Modal visible presentationStyle="fullScreen" animationType="slide" supportedOrientations={['portrait','landscape-left','landscape-right']}
+    onRequestClose={()=>session?lia.current?.back():onClose()}>
+    <SafeAreaView style={s.root}>
+    {session?<Lia ref={lia} session={session} onExit={leaveLia} onError={unavailable}/>:<View style={s.phone}>
       <View style={d.bar}><Pressable accessibilityRole="button" accessibilityLabel="Voltar aos pontos de Cabrobó"
         onPress={onClose} style={d.back}><Icon name="back" size={19}/><Type style={d.backText}>Voltar</Type></Pressable>
         <Type style={s.micro}>{story.category}</Type></View>
       <ScrollView style={s.scroll} contentContainerStyle={s.content}>
         <View style={s.intro}><Type accessibilityRole="header" style={s.title}>{story.title}</Type>
           {story.title !== story.name && <Type style={s.small}>{story.name}</Type>}</View>
+        {enabled && <Button icon="wave" label={failed?'Tentar Libras novamente':'Libras com Lia'} onPress={openLia}/>}
+        {failed && <Type accessibilityRole="alert" style={s.small}>Não foi possível abrir a Lia neste aparelho. O texto continua disponível abaixo.</Type>}
         {!story.audio ? <View style={s.panel}><Type selectable style={d.prose}>{story.summary}</Type>
           <Type style={s.small}>O inventário não informa coordenadas individuais para este registro.</Type></View> : <>
         <View style={d.media}>{story.historicPhoto && <View style={d.tabs}>
@@ -84,7 +117,7 @@ export function Story({story,saved,saving,onSave,onClose}) {
             <Icon name={status.playing?'pause':'play'} size={22}/></Pressable>
             <View style={s.expand}><Type title style={d.playerTitle}>Ouça a história</Type>
               <Type style={d.playerSub}>{status.isLoaded?'Narração offline':'Preparando áudio'}</Type></View></View>
-            {captions && cue && !status.didJustFinish && <Type style={{fontSize:18,lineHeight:26,color:'white'}}>{cue[1]}</Type>}
+            {captions && !describing && cue && !status.didJustFinish && <Type style={{fontSize:18,lineHeight:26,color:'white'}}>{cue[1]}</Type>}
             <View accessible accessibilityRole="progressbar"  accessibilityLabel="Progresso da história"
               accessibilityValue={{min:0,max:100,now:Math.round(progress)}} style={d.track}>
               <View style={[d.progress,{width:progress+'%'}]}/></View>
@@ -98,11 +131,12 @@ export function Story({story,saved,saving,onSave,onClose}) {
               player.setPlaybackRate(rate);
               setSpeed(rate);
             }}/>
-            <Button secondary label={captions?'Ocultar legendas':'Exibir legendas'} onPress={()=>setCaptions(!captions)}/>
+            {enabled && <Button secondary label={captions?'Ocultar legendas':'Exibir legendas'} onPress={()=>update({captions:!captions})}/>}
           </View>
           <Button icon={saved?'check':'bookmark'} label={saved?'Remover dos salvos':'Salvar'} onPress={onSave} disabled={saving}/>
-          <Button secondary icon="headphone" label={describing?'Parar descrição':'Ouvir descrição da imagem'} onPress={describe}/>
-          {description && <Type selectable style={d.prose}>{story.photoDescription}</Type>}
+          {enabled && <Button secondary icon="headphone" label={describing?'Parar descrição':'Ouvir descrição da imagem'} onPress={describe}/>}
+          {enabled && <Button secondary icon="info" label={description?'Ocultar descrição':'Descrição da imagem'} onPress={()=>setDescription(!description)}/>}
+          {enabled && description && <Type selectable style={d.prose}>{story.photoDescription}</Type>}
           <Pressable onPress={()=>setReading(!reading)} accessibilityRole="button" accessibilityState={{expanded:reading}} style={s.settingsRow}>
             <Icon name="book" size={20}/><View style={s.expand}><Type style={d.backText}>{reading?'Ocultar transcrição':'Ler transcrição'}</Type></View>
             <Icon name="down" size={17}/></Pressable>
@@ -111,7 +145,7 @@ export function Story({story,saved,saving,onSave,onClose}) {
           <Type style={s.micro}>Roteiro baseado no inventário turístico de Cabrobó, SEPLAC.</Type>
         </></>}
       </ScrollView>
-    </View></SafeAreaView>
+    </View>}</SafeAreaView>
   </Modal>;
 }
 const d=StyleSheet.create({

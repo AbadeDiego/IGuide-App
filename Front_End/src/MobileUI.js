@@ -28,10 +28,11 @@ export function Button({ label, icon, secondary, disabled, onPress }) {
     <Type style={[s.control,{color:ink}]}>{label}</Type>
   </Pressable>;
 }
-export function Brand() {
+export function Brand({children}) {
   return <View style={s.top}>
     <View style={s.brandGroup}><View style={s.mark}><Icon name="wave" tint="white" size={18}/></View><Type title style={s.brand}>iGuide</Type></View>
     <View style={s.geo}><Icon name="pin" size={15} tint={color.muted}/><Type style={s.geoText}>Cabrobó, PE</Type></View>
+    {children}
   </View>;
 }
 export function Navigation({ page, onChange }) {

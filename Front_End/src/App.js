@@ -13,6 +13,7 @@ import * as guide from './guide';
 import {Icon} from './Icon';
 import {Type,fonts} from './Type';
 import {Brand, Button, Feature, Navigation, PlaceRow, Section, s} from './MobileUI';
+import {AccessButton,AccessProvider} from './Access';
 import {Story} from './Story';
 import {loadSaved, changeSaved} from './library';
 
@@ -172,7 +173,7 @@ function Explorer() {
   const progress=unlocked.length+' de '+located.length+' descobertas';
   return <SafeAreaView style={s.root}><StatusBar style="dark"/><View style={s.phone}>
     <ScrollView key={page} style={s.scroll} contentContainerStyle={s.content}>
-      <Brand/>
+      <Brand><AccessButton/></Brand>
       {!!notice && <View style={s.info}><Type accessibilityLiveRegion="polite" style={s.small}>{notice}</Type></View>}
       {newStory && <View style={s.info}><View style={s.inline}><View style={s.expand}>
         <Type accessibilityLiveRegion="polite" title style={s.panelTitle}>História descoberta</Type>
@@ -236,5 +237,5 @@ function Explorer() {
 export default function App() {
   const [loaded,error]=useFonts(fonts);
   if (!loaded && !error) return null;
-  return <SafeAreaProvider><Explorer/></SafeAreaProvider>;
+  return <SafeAreaProvider><AccessProvider><Explorer/></AccessProvider></SafeAreaProvider>;
 }

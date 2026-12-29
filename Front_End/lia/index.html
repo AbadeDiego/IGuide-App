@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; worker-src blob:; frame-src 'self' about:; media-src blob:">
+<title>Lia · iGuide</title>
+<style>/*STYLE*/</style></head>
+<body>
+<main class="deck">
+<div id="signDock" hidden></div>
+<div id="librasStatus" role="status">Preparando Lia…</div>
+<audio preload="auto" playsinline></audio>
+<div id="subtitles" hidden></div>
+<div id="panel">
+<div id="time"><output id="elapsed">0:00</output><input type="range" min="0" max="1" value="0" step=".1" aria-label="Posição da narração"><output id="duration">0:00</output></div>
+<div class="row" id="transport">
+<button data-jump="-10" aria-label="Voltar dez segundos">−10 s</button>
+<button id="play" aria-label="Pausar">Pausar</button>
+<button data-jump="10" aria-label="Avançar dez segundos">+10 s</button>
+<button id="speed" aria-label="Velocidade de reprodução">1×</button>
+</div>
+<div class="row">
+<button id="cc" aria-pressed="true" aria-label="Legendas">CC</button>
+<button id="captionStyle" aria-label="Ajustar legendas" aria-controls="captionTools" aria-expanded="false">Aa</button>
+<button id="expand">Tela cheia</button>
+</div>
+<div id="message" role="status"></div>
+</div>
+<dialog id="settings" aria-label="Preferências das legendas">
+<div id="captionPages" class="row">
+<button data-page="style" aria-pressed="true">Estilo</button>
+<button data-page="colors" aria-pressed="false">Cores</button>
+<button id="done">OK</button>
+</div>
+ <div id="captionTools" hidden>
+   <div role="group" aria-label="Tamanho da legenda">
+     <span>Tamanho</span>
+     <button data-size="normal" aria-label="Tamanho padrão">A</button>
+     <button data-size="large" aria-label="Grande">A</button>
+     <button data-size="extra" aria-label="Extra grande">A</button>
+   </div>
+   <div role="group" aria-label="Contraste da legenda">
+     <span>Contraste</span>
+     <button data-tone="default">Padrão</button>
+     <button data-tone="high" aria-label="Alto contraste, branco sobre preto">Alto</button>
+     <button data-tone="light" aria-label="Fundo claro, preto sobre branco">Claro</button>
+   </div>
+   <div role="group" class="captionPosition" aria-label="Posição da legenda">
+     <span>Posição</span>
+     <button type="button" data-position="top">Superior</button>
+     <button type="button" data-position="bottom">Inferior</button>
+   </div>
+   <div id="captionColors" hidden>
+     <div id="inkLabel">Cor do texto</div>
+     <div class="inkChoices" role="group" aria-labelledby="inkLabel">
+       <button type="button" data-ink="#ffffff" aria-label="Branco"></button>
+       <button type="button" data-ink="#ffda52" aria-label="Amarelo"></button>
+       <button type="button" data-ink="#77dcff" aria-label="Azul claro"></button>
+       <button type="button" data-ink="#82efba" aria-label="Verde menta"></button>
+       <button type="button" data-ink="#000000" aria-label="Preto"></button>
+       <label class="pickInk" title="Cor personalizada"><input type="color" id="customInk" aria-label="Cor personalizada do texto"></label>
+     </div>
+     <label for="backFade">Transparência do fundo <output id="fadeValue" for="backFade"></output></label>
+     <input id="backFade" type="range" min="0" max="100" step="1">
+   </div>
+ </div>
+</dialog>
+</main>
+<script>/*PLAYER*/</script></body></html>

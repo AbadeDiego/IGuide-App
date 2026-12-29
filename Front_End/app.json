@@ -4,7 +4,7 @@
     "slug": "iguide-cabrobo",
     "scheme": "iguidecabrobo",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "ios": {
@@ -68,7 +68,8 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./lia/withLia.js"
     ]
   }
 }

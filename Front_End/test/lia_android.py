@@ -1,0 +1,51 @@
+"""Smoke test for a clean install on a disposable Android emulator."""
+import re
+import subprocess
+import time
+from xml.etree.ElementTree import fromstring
+
+def adb(*args):
+    return subprocess.check_output(['adb', *args],timeout=35).decode(errors='replace')
+
+def find(label, timeout=75, tap=False):
+    until=time.monotonic()+timeout
+    seen=[]
+    while time.monotonic()<until:
+        try:
+            adb('shell','uiautomator','dump','/sdcard/screen.xml')
+            root=fromstring(adb('exec-out','cat','/sdcard/screen.xml'))
+        except Exception:
+            time.sleep(2)
+            continue
+        seen=[]
+        for node in root.iter('node'):
+            text=' '.join(node.get(k,'') for k in ('text','content-desc')).strip()
+            if text:
+                seen.append(text[:70])
+            if not re.search(label,text,re.I):
+                continue
+            x,y,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
+            if not (r>x and b>y):
+                continue
+            if tap:
+                adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+                time.sleep(1)
+            print('OK',label,flush=True)
+            return
+        time.sleep(2)
+    raise AssertionError((label,seen[:25]))
+
+adb('shell','am','start','-W','-n','br.com.iguide.cabrobo/.MainActivity')
+find('^Ativar acessibilidade$',tap=True)
+find('Padim|horizonte sertanejo',tap=True)
+find('Libras com Lia',tap=True)
+find('Fechar Libras|Qualidade do avatar|iGuide · Lia')
+find(r'0:0[1-9]|0:[1-5][0-9]',timeout=180)
+find('Pausar',tap=True)
+find('Retomar')
+find('Tela cheia',tap=True)
+find('Sair da tela cheia')
+adb('shell','input','keyevent','KEYCODE_BACK')
+find('Voltar à história')
+adb('shell','input','keyevent','KEYCODE_BACK')
+find('Libras com Lia')

@@ -1,6 +1,6 @@
 # iGuide Cabrobó
 
-Guia de bolso para Android e iOS, derivado do [iGuide](https://github.com/AbadeDiego/iGuide/tree/9ded572c31ba5be4c8b33f64c7fbf024aab449b1). O aplicativo usa componentes React Native e preserva as mídias e os mapas locais da base Expo. As legendas vêm da versão web. A Lia 3D e o VLibras permanecem na versão web.
+Guia de bolso para Android e iOS, derivado do [iGuide](https://github.com/AbadeDiego/iGuide/tree/9ded572c31ba5be4c8b33f64c7fbf024aab449b1). O aplicativo usa componentes React Native e preserva as mídias e os mapas locais da base Expo. As legendas vêm da versão web. A Lia 3D usa o motor VLibras local dentro do app. [Acessibilidade e testes](Front_End/LIA.md).
 
 | Componente | Versão |
 | --- | --- |
