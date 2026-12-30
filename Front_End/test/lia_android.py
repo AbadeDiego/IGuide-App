@@ -44,13 +44,15 @@ assert pid
 find('Narração offline')
 find('Minimizar player',tap=True)
 find('Expandir player')
+# Os cartões de outras histórias também incluem 'Ouvir história' no fim
+# do rótulo. Só o botão de reprodução tem exatamente esse nome.
 # O relógio do áudio gera eventos contínuos de acessibilidade. Uma segunda
 # captura da hierarquia pode bloquear até o fim da faixa. O botão permanece
 # ancorado acima da navegação, mesmo quando a legenda muda de tamanho.
-x,y=find('Ouvir história',tap=True)
+x,y=find('^Ouvir história$',tap=True)
 time.sleep(4)
 adb('shell','input','tap',x,y)
-find('Ouvir história')
+find('^Ouvir história$')
 find('Expandir player',tap=True)
 find(r'0:(?:0[2-9]|[1-5][0-9])')
 find('Libras com Lia',tap=True)
