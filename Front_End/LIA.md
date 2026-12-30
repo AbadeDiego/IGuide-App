@@ -15,7 +15,9 @@ Abra um dos 13 atrativos na lista, no mapa, no guia ou em Salvos e escolha **Lib
 
 No Android a primeira abertura cria uma WebView para a atividade. Ao sair, o player interrompe a cena e o áudio, cancela eventos e animações e libera as URLs temporárias. A mesma WebView passa a exibir uma página local vazia, sem controles acessíveis ou scripts. Cada sessão tem um identificador para descartar eventos atrasados. O teste no emulador verifica o log do Chromium depois de cada fechamento e depois da volta ao guia.
 
-O arquivo `lia/pauses.js` registra intervalos curtos medidos no áudio, inclusive na passagem de São Francisco para o território Truká na Ilha de Assunção. Se a datilologia ainda estiver em curso, a narração espera no silêncio. Se a Lia se adiantar, a fala continua enquanto a Lia espera na mudança de glosa. Ao trocar uma gravação, revise os intervalos e rode os testes de mídia com FFmpeg.
+O arquivo `lia/pauses.js` registra os silêncios medidos no áudio, inclusive na passagem de São Francisco para o território Truká na Ilha de Assunção. Quando não há silêncio completo, como na passagem para “Francisco” na Captação do Eixo Norte, uma janela de baixo volume permite esperar pela Lia. O teste de mídia verifica o volume médio quadrático (RMS) em 40 ms nesses pontos. Ao trocar uma gravação, revise os intervalos e rode os testes com FFmpeg.
+
+O player confere a posição da voz nas mudanças de glosa e nos quadros da animação. Se a Lia se adiantar, a fala continua enquanto a Lia aguarda a troca de legenda. Se a voz ultrapassar a janela e a glosa anterior ainda estiver em curso, a narração pode pausar também no meio de uma frase, sem pular os sinais restantes. A pausa manual prevalece sobre a retomada automática.
 
 ## Origem e preparação
 
@@ -43,4 +45,6 @@ A checagem de mídia exige FFmpeg. O teste de navegador usa o avatar real em Chr
 
 Depois de preparar a Lia, use `CHROMIUM=/caminho/do/chromium python test/lia_tour.py` com Playwright. Sem argumentos, o teste toca todas as 13 narrações sem rede. Para conferir uma seleção, acrescente os identificadores, por exemplo `padre-cicero ponte`. A variável CHROMIUM é opcional com o Chromium instalado pelo Playwright.
 
-O teste informa a maior demora amostrada na atualização das legendas e estima em segundos o quanto a glosa atual ficou fora da janela da frase. A estimativa usa o contador de glosas do motor. A revisão de fluência e significado requer avaliação humana.
+Use `LIA_RATE=0.8` ou `LIA_RATE=1.25` para repetir nas demais velocidades. Por padrão o teste usa 1×. A cada amostra, inclusive durante esperas pela Lia, o teste compara o relógio do MP3 com a janela da frase da glosa indicada pelo motor. Dentro da janela o desvio é zero. Fora dela, vale a distância em segundos até o início ou fim mais próximo. O teste reprova uma história se qualquer amostra atingir 1 segundo de desvio ou de atraso na atualização das legendas. Também confere o texto visível, o contador final de glosas e a duração completa da narração.
+
+O intervalo solicitado entre amostras é de 25 ms. A carga do aparelho pode espaçá-las. A estimativa por frase não mede a posição exata das mãos em cada palavra. A revisão de fluência e significado requer avaliação humana.

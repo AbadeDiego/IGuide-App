@@ -4,7 +4,7 @@ export const linked = (audio) => links.get(audio);
 export function linkPlayback(audio, track, avatar, onFailure, library) {
   const events = new AbortController();
   const { signal } = events;
-  // A narração é contínua. O VLibras informa o avanço entre glosas.
+  // O VLibras informa o avanço entre glosas.
   // Estimamos o custo de cada trecho com os clipes locais, incluindo
   // sobreposição das transições e tempo extra para soletrar nomes próprios.
   const words = track.map(cue => cue[2].trim().split(/\s+/));
@@ -98,12 +98,16 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
   // Nas gravações do acervo, há silêncio antes da próxima frase.
   // A datilologia pode levar mais tempo que a pronúncia de nomes próprios.
   // Espere nessa pausa pela última glosa, sem truncar áudio ou sinais.
-  const breaks=track.flatMap(([at],i)=>{
-    if(!i)return [];
+  const breaks=track.map(([at],i)=>{
+    if(!i)return null;
     const window=library?.pauses?.[at];
-    if(window)return [{at,from:window[0],to:window[1],last:bounds[i]}];
-    return /[.?!]$/.test(track[i-1][1].trim())
-      ? [{at,from:at-.24,to:at-.04,last:bounds[i]-1}]:[];
+    if(window)return {from:window[0],to:window[1],last:bounds[i],silence:true};
+    const quiet=library?.quiet?.[at];
+    if(quiet!=null)return {from:quiet-.012,to:quiet+.02,last:bounds[i]};
+    if(/[.?!]$/.test(track[i-1][1].trim())){
+      return {from:at-.24,to:at-.04,last:bounds[i]-1};
+    }
+    return null;
   });
   let hold=null, aheadUntil=null;
   function glossIndex(progress,total){
@@ -124,24 +128,30 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     }
     if(audio.paused || audio.seeking || aheadUntil!==null)return;
     const time=audio.currentTime;
-    const next=breaks.find(b=>k<b.last && time>=b.from && time<b.to);
-    if(next){
-      hold=next;
+    const i=segments[k], edge=i+1;
+    const at=track[edge]?.[0];
+    const next=breaks[edge];
+    const inGap=next && k<next.last && time>=next.from && time<next.to;
+    // Mesmo sem pontuação ou se um quadro saltar a pausa, limite o
+    // avanço da voz. O contador da próxima glosa libera a narração.
+    if(inGap || (at!=null && time>=at+.42)){
+      hold=inGap ? next : {last:bounds[edge]};
       audio.pause();
-      // Um quadro tardio pode cruzar o início da próxima legenda. Recuar
-      // somente dentro do mesmo silêncio mantém o texto da frase em curso.
-      if(time>=next.at)audio.currentTime=next.at-.01;
+      if(inGap && next.silence && time>=at)audio.currentTime=at-.01;
       control.message='Acompanhando a Lia…';
       notify();
       return;
     }
-    // Não deixe uma sequência de sinais curtos adiantar a próxima frase.
-    // Faça a espera apenas na mudança de glosa, respeitando a pausa manual.
-    const begin=track[segments[k]][0];
-    if(k===bounds[segments[k]] && begin-time>.68 && k>bounds[startIndex]){
+    // O motor pode concluir mais uma glosa depois do comando de pausa
+    // e agrupar a pontuação com o sinal seguinte. Reserve essa margem
+    // na penúltima glosa, inclusive quando a legenda não tem pontuação.
+    const begin=track[i][0];
+    if(k===bounds[i] && begin-time>.68 && k>bounds[startIndex]){
       aheadUntil=begin-.14;
-      avatar()?.pause();
+    }else if(at!=null && bounds[edge]-k<=2 && at-time>.86){
+      aheadUntil=at-.76;
     }
+    if(aheadUntil!==null)avatar()?.pause();
   }
   function tune(progress,total){
     if(!Number.isFinite(audio.duration)||!total)return;
@@ -341,6 +351,12 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     pause,
     resume,
     seek,
+    progress(){
+      if(!control.playing || !started || !signing || signal.aborted)return;
+      const c=avatar()?.countGloss;
+      if(c?.max)matchSentence(c.count,c.max);
+      alignCaption();
+    },
     get waitingForSign(){return !!hold},
     get nominalRate(){return requested},
     changeRate(value){
@@ -375,11 +391,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
   let frame;
   function paintFrame(){
     if(signal.aborted)return;
-    if(control.playing && signing && !audio.paused){
-      const c=avatar()?.countGloss;
-      if(c?.max)matchSentence(c.count,c.max);
-      alignCaption();
-    }
+    if(!audio.paused)control.progress();
     frame=requestAnimationFrame(paintFrame);
   }
   if(typeof requestAnimationFrame==='function'){

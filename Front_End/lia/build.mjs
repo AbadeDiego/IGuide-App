@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import {cuePauses} from './pauses.js';
+import {cuePauses,quietPoints} from './pauses.js';
 import { pack } from './pack.mjs';
 import { cues } from '../src/cues.js';
 
@@ -30,7 +30,7 @@ const data=JSON.parse(raw);
 if(Object.keys(data.signs).length!==428)throw Error('Dicionário incompleto');
 const out='public/lia/';
 rmSync(out,{recursive:true,force:true});
-const manifest={...pack(data),cuePauses};
+const manifest={...pack(data),cuePauses,quietPoints};
 for(const id of Object.keys(cues)){
   writeFileSync(out+id+'.mp3',readFileSync('assets/'+id+'.mp3'));
 }

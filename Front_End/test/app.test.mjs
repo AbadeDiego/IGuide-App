@@ -1,4 +1,4 @@
-import {cuePauses} from '../lia/pauses.js';
+import {cuePauses,quietPoints} from '../lia/pauses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
@@ -85,6 +85,16 @@ for(const {id} of located) test('mídia e legendas de '+id,()=>{
         assert.ok(lines.some(([time])=>time===Number(at)));
         assert.ok(from<to && gaps.some(([a,b])=>a<from && b>to),'Janela fora do silêncio em '+id+' '+at);
       }
+    }
+    for(const [at,point] of Object.entries(quietPoints[id]||{})){
+      assert.ok(lines.some(([time])=>time===Number(at)));
+      assert.ok(Math.abs(at-point)<.4);
+      const bytes=execFileSync('ffmpeg',['-v','error','-i',audio,'-ac','1','-ar','16000',
+        '-f','f32le','-'],{maxBuffer:8*1024*1024});
+      const begin=Math.round(point*16000)-320;
+      let sum=0;
+      for(let j=begin;j<begin+640;j++)sum+=bytes.readFloatLE(j*4)**2;
+      assert.ok(10*Math.log10(sum/640)<-32,'Volume alto em '+id+' '+point);
     }
     lines.forEach(([start],i)=>{
       if(!i || !/[.?!]$/.test(lines[i-1][1].trim()))return;

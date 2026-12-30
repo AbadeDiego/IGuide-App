@@ -55,7 +55,7 @@ async function loadLibrary(id) {
         signs[word] = blob.slice(start,end);
     })
   ]);
-  return { ...manifest, assets, signs, pauses:manifest.cuePauses[id] };
+  return { ...manifest, assets, signs, pauses:manifest.cuePauses[id], quiet:manifest.quietPoints[id] };
 }
 
 function status(text) {
@@ -279,7 +279,11 @@ export async function openLibras(place, audio,libraryTask) {
             else if(loading!=="True")player.status="idle";
             if(control)control.textContent=player.status==="paused"?"Retomar":player.status==="playing"?"Pausar":"Repetir";
           };
-          view.CounterGloss=(count,max)=>{player.countGloss={count:Number(count),max:Number(max)}};
+          view.CounterGloss=(count,max)=>{
+            player.countGloss={count:Number(count),max:Number(max)};
+            // Não reentrar no Unity com setPauseState no callback do motor.
+            queueMicrotask(()=>{if(current===session)session.link?.progress()});
+          };
           view.GetAvatar=view.FinishWelcome=()=>{};
           view.onLoadPlayer=()=>{
             if(current!==session||player.isLoaded)return;

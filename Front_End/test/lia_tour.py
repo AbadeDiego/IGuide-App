@@ -16,15 +16,15 @@ if argv[1:]:
 
 # O contador é um indicador do avanço do motor. Ele não avalia o conteúdo
 # linguístico do sinal nem o instante exato de cada movimento.
-monitor = r"""id => {
-  const check = window.check = {samples:0, wrongCaption:0, captionDelay:0, outsideCue:0, withinSecond:0, waitingSamples:0, worstAt:0};
-  liaCommand({type:'open',id,rate:1,time:0});
+monitor = r"""([id,rate]) => {
+  const check = window.check = {samples:0, wrongCaption:0, captionDelay:0, outsideCue:0, lead:0, lag:0, withinSecond:0, waitingSamples:0, worstAt:0};
+  liaCommand({type:'open',id,rate,time:0});
   let bounds;
   setInterval(()=>{
     const l=linked(audio);
     if(!l || !l.playing)return;
     if(l.waitingForSign)check.waitingSamples++;
-    if(audio.paused)return;
+    if(audio.paused && !l.waitingForSign)return;
     const time=audio.currentTime;
     const i=Math.max(0,track.findLastIndex(row=>row[0]<=time));
     if(i!==l.index)check.captionDelay=Math.max(check.captionDelay,time-track[i][0]);
@@ -38,12 +38,14 @@ monitor = r"""id => {
       const j=bounds.findIndex(n=>n>=counter.count*bounds.at(-1)/counter.max);
       if(j>=0){
         const delta=Math.max(0,track[j][0]-time,time-(track[j+1]?.[0]??audio.duration));
-        if(delta<=1)check.withinSecond++;
+        check.lead=Math.max(check.lead,track[j][0]-time);
+        check.lag=Math.max(check.lag,time-(track[j+1]?.[0]??audio.duration));
+        if(delta<1)check.withinSecond++;
         if(delta>check.outsideCue){check.outsideCue=delta;check.worstAt=time}
       }
     }
     check.samples++;
-  },100);
+  },25);
 }"""
 
 with sync_playwright() as playwright:
@@ -57,7 +59,7 @@ with sync_playwright() as playwright:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('request', lambda req: errors.append(req.url[:120]) if req.url.startswith('http') else None)
         page.goto((root / 'public/lia/index.html').as_uri())
-        page.evaluate(monitor, story_id)
+        page.evaluate(monitor, [story_id, float(getenv('LIA_RATE', '1'))])
         page.wait_for_function('audio.currentTime>=2', timeout=135000)
         page.wait_for_function('linked(audio)?.ended', timeout=215000, polling=500)
         stats = page.evaluate("""()=>({...check,duration:audio.duration,played:audio.currentTime,
@@ -67,5 +69,7 @@ with sync_playwright() as playwright:
         assert stats['samples'] > 0 and stats['wrongCaption'] == 0
         assert stats['gloss']['count'] == stats['gloss']['max'] > 0
         assert abs(stats['played'] - stats['duration']) < .1
+        assert stats['captionDelay'] < 1 and stats['outsideCue'] < 1, stats
+        assert stats['withinSecond'] == stats['samples'], stats
         context.close()
     browser.close()
