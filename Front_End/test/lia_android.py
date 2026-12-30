@@ -59,6 +59,15 @@ find('Expandir player')
 # captura da hierarquia pode bloquear até o fim da faixa. O botão permanece
 # ancorado acima da navegação, mesmo quando a legenda muda de tamanho.
 x,y=find('^Ouvir história$',tap=True)
+# Em AVDs lentos o decoder pode levar mais de quatro segundos para
+# iniciar. Aguarde o AudioTrack do app antes de contar o tempo de fala.
+deadline=time.monotonic()+15
+while time.monotonic()<deadline:
+    output=adb('shell','dumpsys','audio')
+    if any(('/'+pid+' ') in line and 'state:started' in line for line in output.splitlines()):
+        print('AudioTrack ativo',flush=True)
+        break
+    time.sleep(1)
 time.sleep(4)
 adb('shell','input','tap',x,y)
 find('^Ouvir história$')
