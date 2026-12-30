@@ -17,6 +17,15 @@ def find(label, timeout=75, tap=False):
         except Exception:
             time.sleep(2)
             continue
+        # O launcher do emulador pode bloquear a tela logo após o boot.
+        # Não descarte alertas ou falhas do próprio aplicativo.
+        if any(n.get('text')=="Pixel Launcher isn't responding" for n in root.iter('node')):
+            wait=next((n for n in root.iter('node') if n.get('text')=='Wait'),None)
+            if wait is not None:
+                x,y,r,b=map(int,re.findall(r'\d+',wait.get('bounds')))
+                adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+                time.sleep(3)
+                continue
         seen=[]
         for node in root.iter('node'):
             text=' '.join(node.get(k,'') for k in ('text','content-desc')).strip()

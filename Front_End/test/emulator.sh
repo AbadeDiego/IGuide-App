@@ -26,6 +26,9 @@ for attempt in {1..100}; do
 done
 timeout 10 adb shell getprop sys.boot_completed | grep -q 1
 timeout 10 adb shell input keyevent 82
+# Aguarde a tela inicial e o término da configuração inicial do sistema.
+timeout 30 adb shell am wait-for-broadcast-idle || true
+sleep 6
 timeout 90 adb install android/app/build/outputs/apk/release/app-release.apk
 timeout 15 adb shell svc wifi disable
 timeout 15 adb shell svc data disable
