@@ -1,3 +1,4 @@
+import {LiaProvider} from './Lia';
 import {command,matches} from './actions';
 import {Voice} from './Voice';
 import {distance,maxAccuracy} from './geo';
@@ -292,5 +293,5 @@ class Recovery extends React.Component{
 export default function App() {
   const [loaded,error]=useFonts(fonts);
   if (!loaded && !error) return null;
-  return <SafeAreaProvider><Recovery><AccessProvider><Explorer/></AccessProvider></Recovery></SafeAreaProvider>;
+  return <SafeAreaProvider><Recovery><AccessProvider><LiaProvider><Explorer/></LiaProvider></AccessProvider></Recovery></SafeAreaProvider>;
 }

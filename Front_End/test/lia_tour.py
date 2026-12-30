@@ -17,12 +17,14 @@ if argv[1:]:
 # O contador é um indicador do avanço do motor. Ele não avalia o conteúdo
 # linguístico do sinal nem o instante exato de cada movimento.
 monitor = r"""id => {
-  const check = window.check = {samples:0, wrongCaption:0, captionDelay:0, outsideCue:0};
+  const check = window.check = {samples:0, wrongCaption:0, captionDelay:0, outsideCue:0, withinSecond:0, waitingSamples:0, worstAt:0};
   liaCommand({type:'open',id,rate:1,time:0});
   let bounds;
   setInterval(()=>{
     const l=linked(audio);
-    if(!l || !l.playing || audio.paused)return;
+    if(!l || !l.playing)return;
+    if(l.waitingForSign)check.waitingSamples++;
+    if(audio.paused)return;
     const time=audio.currentTime;
     const i=Math.max(0,track.findLastIndex(row=>row[0]<=time));
     if(i!==l.index)check.captionDelay=Math.max(check.captionDelay,time-track[i][0]);
@@ -34,7 +36,11 @@ monitor = r"""id => {
         bounds=track.map(row=>total+=row[2].trim().split(/\s+/).length);
       }
       const j=bounds.findIndex(n=>n>=counter.count*bounds.at(-1)/counter.max);
-      if(j>=0)check.outsideCue=Math.max(check.outsideCue,track[j][0]-time,time-(track[j+1]?.[0]??audio.duration));
+      if(j>=0){
+        const delta=Math.max(0,track[j][0]-time,time-(track[j+1]?.[0]??audio.duration));
+        if(delta<=1)check.withinSecond++;
+        if(delta>check.outsideCue){check.outsideCue=delta;check.worstAt=time}
+      }
     }
     check.samples++;
   },100);

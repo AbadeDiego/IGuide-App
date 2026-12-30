@@ -55,7 +55,7 @@ async function loadLibrary(id) {
         signs[word] = blob.slice(start,end);
     })
   ]);
-  return { ...manifest, assets, signs };
+  return { ...manifest, assets, signs, pauses:manifest.cuePauses[id] };
 }
 
 function status(text) {
@@ -68,12 +68,13 @@ function status(text) {
 export function stopLibras() {
   const last = current;
   if (!last) return;
-  current = null;
   last.link?.dispose();
   last.abort.abort();
   clearTimeout(last.timeout);
-  last.urls.forEach(url => URL.revokeObjectURL(url));
   last.cleanup?.();
+  current = null;
+  last.urls.forEach(url => URL.revokeObjectURL(url));
+  last.urls.clear();
   last.dock.replaceChildren();
   last.dock.hidden = true;
   last.dock.classList.remove("loading");
@@ -181,15 +182,14 @@ export async function openLibras(place, audio,libraryTask) {
             frames=started=0;
           }
         }else frames=started=0;
-        view.requestAnimationFrame(sample);
+        session.animation=view.requestAnimationFrame(sample);
       }
-      view.requestAnimationFrame(sample);
+      session.animation=view.requestAnimationFrame(sample);
       session.cleanup=()=>{
         try{
-          view.vlibras?.stop();
-          session.game?.Quit?.();
-          const context=doc.querySelector('canvas')?.getContext('webgl');
-          context?.getExtension('WEBGL_lose_context')?.loseContext();
+          view.cancelAnimationFrame(session.animation);
+          if(view.vlibras?.isLoaded)view.vlibras.stop();
+          session.game?.Module?.pauseMainLoop?.();
         }catch{}
         pending.clear();
       };
@@ -290,7 +290,7 @@ export async function openLibras(place, audio,libraryTask) {
               clearTimeout(session.timeout);
               send("Change","hosana");
               send("setSubtitlesState",0);
-              doc.querySelector("canvas")?.addEventListener("webglcontextlost",()=>fail("O navegador interrompeu o motor 3D. Toque em Libras para reiniciar."),{once:true});
+              doc.querySelector("canvas")?.addEventListener("webglcontextlost",()=>fail("O navegador interrompeu o motor 3D. Toque em Libras para reiniciar."),{once:true,signal:abort.signal});
               dock.classList.remove("loading");
               progress.remove();
               // Os URLs e o dicionário por ficha bastam após o início.

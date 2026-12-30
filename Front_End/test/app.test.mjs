@@ -1,3 +1,4 @@
+import {cuePauses} from '../lia/pauses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
@@ -73,6 +74,18 @@ for(const {id} of located) test('mídia e legendas de '+id,()=>{
     assert.equal(scan.status,0);
     const pauses=[...scan.stderr.matchAll(/silence_end: ([.\d]+) \| silence_duration: ([.\d]+)/g)]
       .map(([,end,len])=>[end-len,Number(end)]);
+    const intervals=Object.entries(cuePauses[id]||{});
+    if(intervals.length){
+      const short=spawnSync('ffmpeg',['-hide_banner','-nostats','-xerror','-i',audio,
+        '-af','silencedetect=n=-32dB:d=0.04','-f','null','-'],{encoding:'utf8'});
+      assert.equal(short.status,0);
+      const gaps=[...short.stderr.matchAll(/silence_end: ([.\d]+) \| silence_duration: ([.\d]+)/g)]
+        .map(([,end,len])=>[end-len,Number(end)]);
+      for(const [at,[from,to]] of intervals){
+        assert.ok(lines.some(([time])=>time===Number(at)));
+        assert.ok(from<to && gaps.some(([a,b])=>a<from && b>to),'Janela fora do silêncio em '+id+' '+at);
+      }
+    }
     lines.forEach(([start],i)=>{
       if(!i || !/[.?!]$/.test(lines[i-1][1].trim()))return;
       assert.ok(pauses.some(([a,b])=>a<start-.28 && b>start+.02),'Pausa sem silêncio em '+id+' '+start);

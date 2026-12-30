@@ -98,13 +98,21 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
   // Nas gravações do acervo, há silêncio antes da próxima frase.
   // A datilologia pode levar mais tempo que a pronúncia de nomes próprios.
   // Espere nessa pausa pela última glosa, sem truncar áudio ou sinais.
-  const breaks=track.flatMap((row,i)=>i && /[.?!]$/.test(track[i-1][1].trim())
-    ? [{at:row[0],last:bounds[i]-1}] : []);
-  let hold=null;
+  const breaks=track.flatMap(([at],i)=>{
+    if(!i)return [];
+    const window=library?.pauses?.[at];
+    if(window)return [{at,from:window[0],to:window[1],last:bounds[i]}];
+    return /[.?!]$/.test(track[i-1][1].trim())
+      ? [{at,from:at-.24,to:at-.04,last:bounds[i]-1}]:[];
+  });
+  let hold=null, aheadUntil=null;
+  function glossIndex(progress,total){
+    const offset=bounds[startIndex];
+    return clamp(offset+Math.round((progress-1)*(bounds.at(-1)-offset)/total),offset,positions.length-2);
+  }
   function matchSentence(progress,total){
     if(!total || !progress || !signing || signsDone || speechDone)return;
-    const offset=bounds[startIndex];
-    const k=offset+Math.round((progress-1)*(bounds.at(-1)-offset)/total);
+    const k=glossIndex(progress,total);
     if(hold){
       if(k>=hold.last){
         hold=null;
@@ -114,20 +122,31 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
       }
       return;
     }
-    if(audio.paused || audio.seeking)return;
+    if(audio.paused || audio.seeking || aheadUntil!==null)return;
     const time=audio.currentTime;
-    const next=breaks.find(b=>k<b.last && time>=b.at-.24 && time<b.at-.04);
-    if(!next)return;
-    hold=next;
-    control.message='Acompanhando a Lia…';
-    audio.pause();
-    notify();
+    const next=breaks.find(b=>k<b.last && time>=b.from && time<b.to);
+    if(next){
+      hold=next;
+      audio.pause();
+      // Um quadro tardio pode cruzar o início da próxima legenda. Recuar
+      // somente dentro do mesmo silêncio mantém o texto da frase em curso.
+      if(time>=next.at)audio.currentTime=next.at-.01;
+      control.message='Acompanhando a Lia…';
+      notify();
+      return;
+    }
+    // Não deixe uma sequência de sinais curtos adiantar a próxima frase.
+    // Faça a espera apenas na mudança de glosa, respeitando a pausa manual.
+    const begin=track[segments[k]][0];
+    if(k===bounds[segments[k]] && begin-time>.68 && k>bounds[startIndex]){
+      aheadUntil=begin-.14;
+      avatar()?.pause();
+    }
   }
   function tune(progress,total){
     if(!Number.isFinite(audio.duration)||!total)return;
     if(duration!==audio.duration)plan();
-    const offset=bounds[startIndex];
-    const k=clamp(offset+Math.round((progress-1)*(bounds.at(-1)-offset)/total),offset,positions.length-2);
+    const k=glossIndex(progress,total);
     const lag=audio.currentTime-positions[k];
     anticipate(k,lag);
     target=desired(k,lag);
@@ -200,7 +219,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     notify();
   }
   function reset() {
-    hold=null;
+    hold=aheadUntil=null;
     ++revision;
     loading = started = signing = speechDone = signsDone = finished = false;
     control.message = "";
@@ -221,7 +240,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     if (speechDone) control.message = "Concluindo sinais…";
     lastChange = performance.now();
     lastTune = performance.now();
-    if (started && !signsDone) avatar()?.play();
+    if (started && !signsDone && aheadUntil===null) avatar()?.play();
     if(hold)control.message='Acompanhando a Lia…';
     else if(signing || signsDone)startAudio();
     begin();
@@ -257,6 +276,11 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
       return;
     }
     if (!started) return;
+    if(aheadUntil!==null && (audio.ended || audio.currentTime>=aheadUntil)){
+      aheadUntil=null;
+      lastChange=performance.now();
+      player.play();
+    }
     const progress = Number(player.countGloss?.count || 0);
     const total = Number(player.countGloss?.max || 0);
     // O widget pode exibir o contador anterior até carregar o próximo trecho.
@@ -346,6 +370,22 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
   };
   links.set(audio, control);
   audio.addEventListener('timeupdate',alignCaption,{signal});
+  // Use o quadro de vídeo para os intervalos curtos. O temporizador
+  // também cobre a inicialização e ambientes sem requestAnimationFrame.
+  let frame;
+  function paintFrame(){
+    if(signal.aborted)return;
+    if(control.playing && signing && !audio.paused){
+      const c=avatar()?.countGloss;
+      if(c?.max)matchSentence(c.count,c.max);
+      alignCaption();
+    }
+    frame=requestAnimationFrame(paintFrame);
+  }
+  if(typeof requestAnimationFrame==='function'){
+    frame=requestAnimationFrame(paintFrame);
+    signal.addEventListener('abort',()=>cancelAnimationFrame(frame),{once:true});
+  }
   const timer = setInterval(tick, 35);
   document.addEventListener(
     "visibilitychange",

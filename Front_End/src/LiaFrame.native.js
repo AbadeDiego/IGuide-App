@@ -1,8 +1,10 @@
 import React,{forwardRef,useImperativeHandle,useRef} from 'react';
 import {mediaRoot as directory} from './mediaRoot';
 import {WebView} from 'react-native-webview';
-const source={uri:directory+'index.html'};
-export const LiaFrame=forwardRef(function LiaFrame({receive,fail},ref){
+const idle={uri:directory+'idle.html'};
+const player={uri:directory+'index.html'};
+export const LiaFrame=forwardRef(function LiaFrame({active,receive,fail,lost},ref){
+  const source=active?player:idle;
   const web=useRef(null);
   useImperativeHandle(ref,()=>({
     send(value){
@@ -15,7 +17,7 @@ export const LiaFrame=forwardRef(function LiaFrame({receive,fail},ref){
     allowUniversalAccessFromFileURLs={false} javaScriptEnabled allowsInlineMediaPlayback
     mediaPlaybackRequiresUserAction={false} javaScriptCanOpenWindowsAutomatically={false}
     mixedContentMode="never" scrollEnabled={false} bounces={false}
-    onRenderProcessGone={fail} onContentProcessDidTerminate={fail} onError={fail}
+    onRenderProcessGone={lost} onContentProcessDidTerminate={lost} onError={fail}
     onMessage={({nativeEvent})=>{
       try{receive(JSON.parse(nativeEvent.data))}catch{fail()}
     }}/>;

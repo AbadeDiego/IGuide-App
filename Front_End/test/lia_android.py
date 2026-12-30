@@ -76,10 +76,17 @@ find('Voltar à história')
 adb('shell','input','keyevent','KEYCODE_BACK')
 find('Libras com Lia')
 
-# O processo gráfico da WebView pode terminar ao sair. Verificar o processo
-# nativo, uma segunda inicialização e o avanço efetivo da nova narração.
+# O registro é do processo nativo que hospeda a WebView. O PID nativo
+# sozinho não detecta uma falha no renderizador isolado do Chromium.
+def check_renderer():
+    assert adb('shell','pidof',app).strip()==pid
+    logs=adb('logcat','-d','--pid='+pid,'-v','brief','*:E')
+    assert not re.search(r'Renderer process .*crash detected',logs), logs[-3000:]
+    assert "Render process's abnormal termination" not in logs, logs[-3000:]
+    print('OK sem falha do renderizador no log do iGuide',flush=True)
+
 time.sleep(3)
-assert adb('shell','pidof',app).strip()==pid
+check_renderer()
 find('Libras com Lia',tap=True)
 find('Fechar Libras|Qualidade do avatar|iGuide · Lia')
 find(r'0:(?:0[5-9]|[1-5][0-9])',timeout=150)
@@ -89,7 +96,7 @@ find('Pausar')
 find('Voltar à história',tap=True)
 find('Libras com Lia')
 time.sleep(3)
-assert adb('shell','pidof',app).strip()==pid
+check_renderer()
 find('Voltar aos pontos de Cabrobó',tap=True)
 find('^Histórias de Cabrobó$')
 # O carrossel e a escala de fonte podem colocar o botão abaixo da dobra.
@@ -105,5 +112,6 @@ for step in range(5):
         adb('shell','input','swipe',str(w//2),str(h*7//10),str(w//2),str(h*4//10),'650')
 find('^Guia$',tap=True)
 find('Ativar guia')
-assert adb('shell','pidof',app).strip()==pid
+time.sleep(2)
+check_renderer()
 print('OK duas sessões offline e navegação sem reiniciar o app')

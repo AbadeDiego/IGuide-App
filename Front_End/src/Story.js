@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {command,resumeTime} from './actions';
 import {Voice} from './Voice';
 import * as Speech from 'expo-speech';
-import {Lia} from './Lia';
+import {Lia,useHostedLia} from './Lia';
 import {useAccess} from './Access';
 import React, {useEffect, useRef, useState} from 'react';
 import {Alert,AppState,Image, Modal, Pressable, ScrollView, StyleSheet, View} from 'react-native';
@@ -134,6 +134,8 @@ export function Story({mini,setMini,story,saved,saving,onSave,onClose}) {
     }
     Alert.alert('Comandos de voz','Diga “ouvir”, “pausar”, “avançar dez segundos”, “salvar” ou “voltar”. Ative a acessibilidade para usar Libras.');
   }
+  const hosted=useHostedLia(session,leaveLia,unavailable);
+  if(hosted)return null;
   if(mini)return <View style={d.mini}>
     {captions&&cue&&status.playing&&<Type style={s.small}>{cue[1]}</Type>}
     <View style={s.inline}>

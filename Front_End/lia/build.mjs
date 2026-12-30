@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import {cuePauses} from './pauses.js';
 import { pack } from './pack.mjs';
 import { cues } from '../src/cues.js';
 
@@ -29,13 +30,14 @@ const data=JSON.parse(raw);
 if(Object.keys(data.signs).length!==428)throw Error('Dicionário incompleto');
 const out='public/lia/';
 rmSync(out,{recursive:true,force:true});
-const manifest=pack(data);
+const manifest={...pack(data),cuePauses};
 for(const id of Object.keys(cues)){
   writeFileSync(out+id+'.mp3',readFileSync('assets/'+id+'.mp3'));
 }
 const read=file=>readFileSync('lia/'+file,'utf8');
 const sync=read('sync.js').replaceAll('export ','');
 const engine=read('vlibras.js').replaceAll('export ','');
+writeFileSync(out+'idle.html','<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"><title></title>');
 writeFileSync(out+'index.html',read('index.html').replace('/*STYLE*/',()=>read('style.css'))
  .replace('/*PLAYER*/',()=>[
    'const manifest='+JSON.stringify(manifest)+';',

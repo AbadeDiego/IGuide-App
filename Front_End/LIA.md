@@ -11,6 +11,12 @@ Abra um dos 13 atrativos na lista, no mapa, no guia ou em Salvos e escolha **Lib
 - O tempo da fala determina a legenda. O avanço das glosas ajusta suavemente os gestos e o ritmo da narração. Se um nome soletrado exige mais tempo, a fala pode esperar no silêncio entre duas frases. O teste de mídia confirma no áudio cada janela de silêncio utilizada. Um salto recomeça a frase para preservar o sinal completo. O alinhamento é aproximado. O player espera voz e gestos terminarem.
 - A tradução funciona sem rede em compilações nativas. Se o aparelho não inicializar WebGL e WebAssembly, a transcrição ou o resumo permanecem disponíveis. Em aparelhos com pouca memória, teste a opção Leve.
 
+## Encerramento e sincronização
+
+No Android a primeira abertura cria uma WebView para a atividade. Ao sair, o player interrompe a cena e o áudio, cancela eventos e animações e libera as URLs temporárias. A mesma WebView passa a exibir uma página local vazia, sem controles acessíveis ou scripts. Cada sessão tem um identificador para descartar eventos atrasados. O teste no emulador verifica o log do Chromium depois de cada fechamento e depois da volta ao guia.
+
+O arquivo `lia/pauses.js` registra intervalos curtos medidos no áudio, inclusive na passagem de São Francisco para o território Truká na Ilha de Assunção. Se a datilologia ainda estiver em curso, a narração espera no silêncio. Se a Lia se adiantar, a fala continua enquanto a Lia espera na mudança de glosa. Ao trocar uma gravação, revise os intervalos e rode os testes de mídia com FFmpeg.
+
 ## Origem e preparação
 
 O plugin Expo em `lia/withLia.js` empacota os recursos nas pastas de assets do Android e do iOS durante o prebuild. O primeiro build precisa de Git e acesso ao [iGuide na revisão original](https://github.com/AbadeDiego/iGuide/tree/9ded572c31ba5be4c8b33f64c7fbf024aab449b1/web/lia) ou de `IGUIDE_LIA_DIR` apontando para os 28 arquivos .part dessa revisão. O script verifica o SHA-256, guarda uma cópia local ignorada pelo Git e separa o dicionário comum e os sinais por ficha. O player nativo e a Lia usam uma única cópia dos MP3 locais. A preparação divide o motor em blocos de até 1,5 MiB e compartilha sinais usados por mais de uma ficha. Não depende de um site publicado. Os arquivos gerados incluem o modelo Lia adaptado de Hosana, o motor e os sinais do VLibras. Confirme as licenças e créditos de redistribuição antes das lojas.

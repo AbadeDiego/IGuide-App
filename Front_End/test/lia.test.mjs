@@ -1,3 +1,4 @@
+import {cuePauses} from '../lia/pauses.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -6,7 +7,7 @@ import {linkPlayback,linked} from '../lia/sync.js';
 import {cues} from '../src/cues.js';
 import stories from '../src/stories.json' with {type:'json'};
 
-function fixture(t){
+function fixture(t,id='matriz'){
   globalThis.document=new EventTarget();
   const voice=Object.assign(new EventTarget(),{
     paused:true, ended:false, playbackRate:1,currentTime:0,duration:71,
@@ -16,7 +17,7 @@ function fixture(t){
   const avatar={status:'idle',countGloss:{count:0,max:0},speed:0,
     play(script){this.status='playing';if(script)this.script=script},
     pause(){this.status='paused'},stop(){this.status='idle'},setSpeed(x){this.speed=x}};
-  const link=linkPlayback(voice,cues.matriz,()=>avatar,()=>assert.fail('Falha da Lia'),{});
+  const link=linkPlayback(voice,cues[id],()=>avatar,()=>assert.fail('Falha da Lia'),{pauses:cuePauses[id]});
   t.after(()=>{link.dispose();delete globalThis.document});
   return {voice,avatar,link};
 }
@@ -138,4 +139,47 @@ test('Soletração prolongada segura a voz no silêncio e respeita pausa e salto
   link.seek(0);
   assert.equal(link.waitingForSign,false);
   assert.equal(voice.currentTime,0);
+});
+
+test('Ilha de Assunção espera o nome do rio antes de passar ao território Truká',async t=>{
+  const {voice,avatar,link}=fixture(t,'ilha-assuncao');
+  link.ready();
+  avatar.countGloss={count:12,max:81};
+  await wait(100);
+  voice.currentTime=8.75;
+  await wait(80);
+  assert.ok(link.waitingForSign && voice.paused);
+  assert.ok(voice.currentTime>=8.71 && voice.currentTime<8.74);
+  assert.equal(link.index,2);
+  avatar.countGloss={count:14,max:81};
+  await wait(80);
+  assert.ok(voice.paused);
+  avatar.countGloss={count:15,max:81};
+  await wait(80);
+  assert.ok(!link.waitingForSign && !voice.paused);
+  voice.currentTime=8.82;
+  voice.dispatchEvent(new Event('timeupdate'));
+  assert.equal(link.index,3);
+});
+
+test('Sinais adiantados aguardam a fala e respeitam a pausa manual',async t=>{
+  const {voice,avatar,link}=fixture(t,'ilha-assuncao');
+  link.ready();
+  avatar.countGloss={count:1,max:81};
+  await wait(100);
+  voice.currentTime=1.4;
+  avatar.countGloss={count:5,max:81};
+  await wait(90);
+  assert.equal(avatar.status,'paused');
+  assert.ok(!voice.paused);
+  link.pause();
+  voice.currentTime=2.41;
+  await wait(90);
+  assert.equal(avatar.status,'paused');
+  link.resume();
+  await wait(90);
+  assert.equal(avatar.status,'playing');
+  link.dispose();
+  assert.ok(voice.paused);
+  assert.equal(linked(voice),undefined);
 });

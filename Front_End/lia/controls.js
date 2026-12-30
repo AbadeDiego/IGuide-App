@@ -4,7 +4,9 @@ const play=$('#play'), speedButton=$('#speed'), slider=$('#time input');
 const dialog=$('#settings'), expand=$('#expand'), cc=$('#cc');
 let prefs={},suspended=false,startedSession=false,full=false,closed=false,track,hideTimer,mediaUrl;
 const get=(key,fallback)=>prefs[key]??fallback;
+let sessionToken;
 function sendHost(message){
+  message.token=sessionToken;
   if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(message));
   else if(parent!==window)parent.postMessage(message,location.origin);
 }
@@ -16,10 +18,10 @@ function exitLia(){
   if(closed)return;
   closed=true;
   const time=audio.currentTime,rate=linked(audio)?.nominalRate;
+  audio.onloadedmetadata=audio.onerror=null;
   stopLibras();
   audio.pause();
   clearTimeout(hideTimer);
-  audio.onerror=null;
   audio.removeAttribute('src');
   audio.load();
   pending.clear();
@@ -264,6 +266,7 @@ window.liaCommand=async function(message){
   if(message.type==='full')return setFull(message.value);
   if(message.type!=='open'||startedSession||!Object.hasOwn(manifest.packs,message.id))return;
   startedSession=true;
+  sessionToken=message.token;
   const id=message.id;
   prefs=message.prefs||{};
   installTools();
@@ -289,7 +292,7 @@ window.liaCommand=async function(message){
     await openLibras({id},track?audio:null,library);
     if(suspended)onPause();
     paint();
-  }catch{status('Não foi possível preparar a tradução local.')}
+  }catch{if(!closed)status('Não foi possível preparar a tradução local.')}
 };
 window.addEventListener('message',e=>{if(e.source===parent && e.origin===location.origin && parent!==window)window.liaCommand(e.data)});
 sendHost({type:'boot'});
