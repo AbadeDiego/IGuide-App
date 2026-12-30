@@ -107,7 +107,7 @@ const styles=color=>StyleSheet.create({
   wrapper:{gap:5},tabs:{flexDirection:'row',padding:3,backgroundColor:color.light,borderRadius:14},
   tab:{flex:1,minHeight:44,borderRadius:11,alignItems:'center',justifyContent:'center'},selected:{backgroundColor:color.paper},
   label:{fontSize:14,fontWeight:'600',color:color.navy},map:{width:'100%',backgroundColor:'#eeeee4',borderRadius:16,overflow:'hidden'},
-  image:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},marker:{position:'absolute',width:44,height:44,alignItems:'center',justifyContent:'center'},
+  marker:{position:'absolute',width:44,height:44,alignItems:'center',justifyContent:'center'},
   dot:{position:'absolute',right:-2,top:-2,minWidth:23,height:23,paddingHorizontal:4,borderRadius:16,alignItems:'center',justifyContent:'center',backgroundColor:"#111641",borderWidth:2,borderColor:'white'},
   done:{borderColor:"#13845D"},number:{fontSize:12,fontWeight:'600',color:'white'},gps:{position:'absolute',width:12,height:12,borderRadius:6,backgroundColor:'#3678C9',borderWidth:2,borderColor:'white'},
   caption:{flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'},hint:{flexShrink:1,color:color.muted,fontSize:12},

@@ -83,7 +83,7 @@ export function Carousel({items,unlocked,onOpen,onSlide}) {
       horizontal pagingEnabled showsHorizontalScrollIndicator={false} initialScrollIndex={index}
       initialNumToRender={2} windowSize={3} maxToRenderPerBatch={2}
       getItemLayout={(_,i)=>({length:width,offset:width*i,index:i})}
-      style={{borderRadius:22,overflow:'hidden'}}
+      style={{borderRadius:22,overflow:'hidden',flexGrow:0}}
       onScroll={e=>setIndex(Math.max(0,Math.min(items.length-1,Math.round(e.nativeEvent.contentOffset.x/width))))}
       scrollEventThrottle={60}
       renderItem={({item:story,index:i})=><Pressable accessibilityRole="button"
@@ -131,7 +131,7 @@ const styles=color=>StyleSheet.create({
   control:{fontSize:15,fontWeight:'600',flexShrink:1,textAlign:'center'},button:{minHeight:50,paddingHorizontal:16,paddingVertical:12,borderRadius:15,
     flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:color.accent},secondary:{backgroundColor:color.light,borderColor:color.border,borderWidth:color.contrast?1:0},dim:{opacity:.76},
   feature:{borderRadius:22,overflow:'hidden',backgroundColor:'#111641'},
-  fillPhoto:{...StyleSheet.absoluteFillObject,width:'100%',height:'100%'},
+  fillPhoto:{...StyleSheet.absoluteFill,width:'100%',height:'100%'},
   timeChip:{position:'absolute',right:14,top:14,backgroundColor:'#070D2CCE',borderRadius:20,paddingHorizontal:10,paddingVertical:5,flexDirection:'row',gap:6,alignItems:'center'},
   timeText:{color:'white',fontWeight:'600',fontSize:12},featureFoot:{padding:17,flexDirection:'row',alignItems:'center',gap:12},
   featureCategory:{fontSize:13,color:"white",fontWeight:'500'},featureTitle:{fontWeight:'600',fontSize:23,letterSpacing:-.7,lineHeight:28,color:'white'},
