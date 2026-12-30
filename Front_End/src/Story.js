@@ -135,6 +135,7 @@ export function Story({mini,setMini,story,saved,saving,onSave,onClose}) {
     Alert.alert('Comandos de voz','Diga “ouvir”, “pausar”, “avançar dez segundos”, “salvar” ou “voltar”. Ative a acessibilidade para usar Libras.');
   }
   if(mini)return <View style={d.mini}>
+    {captions&&cue&&status.playing&&<Type style={s.small}>{cue[1]}</Type>}
     <View style={s.inline}>
       <Pressable accessibilityRole="button" accessibilityLabel={'Expandir player, '+story.name}
         onPress={()=>setMini(false)} style={[s.inline,{flex:1,minHeight:48}]}>
@@ -145,7 +146,6 @@ export function Story({mini,setMini,story,saved,saving,onSave,onClose}) {
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing?'Pausar história':'Ouvir história'} style={s.tap} onPress={listen} disabled={!status.isLoaded}><Icon name={status.playing?'pause':'play'}/></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Fechar player" style={s.tap} onPress={onClose}><Icon name="close" size={18}/></Pressable>
     </View>
-    {captions&&cue&&status.playing&&<Type style={s.small}>{cue[1]}</Type>}
     <View style={[d.track,{backgroundColor:color.contrast?"#767676":color.border}]}><View style={[d.progress,{backgroundColor:color.navy,width:progress+'%'}]}/></View>
   </View>;
   return <Modal visible presentationStyle="fullScreen" animationType={color.reduced?"none":"slide"} supportedOrientations={['portrait','landscape-left','landscape-right']}

@@ -116,3 +116,26 @@ test('O evento de áudio atualiza a legenda mesmo entre ciclos do motor gráfico
   link.dispose();
   assert.equal(linked(voice),undefined);
 });
+
+test('Soletração prolongada segura a voz no silêncio e respeita pausa e salto',async t=>{
+  const {voice,avatar,link}=fixture(t);
+  link.ready();
+  avatar.countGloss={count:2,max:99};
+  await wait(100);
+  voice.currentTime=cues.matriz[1][0]-.18;
+  await wait(95);
+  assert.equal(link.waitingForSign,true);
+  assert.ok(voice.paused && link.playing && avatar.status==='playing');
+  link.pause();
+  link.resume();
+  assert.ok(voice.paused);
+  avatar.countGloss={count:7,max:99};
+  await wait(95);
+  assert.ok(!voice.paused && !link.waitingForSign);
+  voice.currentTime=cues.matriz[4][0]-.18;
+  await wait(95);
+  assert.ok(link.waitingForSign);
+  link.seek(0);
+  assert.equal(link.waitingForSign,false);
+  assert.equal(voice.currentTime,0);
+});

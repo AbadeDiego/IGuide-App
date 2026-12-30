@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {distance, storiesInRange, formatDistance} from '../src/geo.js';
 import {pilotCatalog} from '../src/catalogValidation.js';
 import {cues} from '../src/cues.js';
@@ -68,6 +68,14 @@ for(const {id} of located) test('mídia e legendas de '+id,()=>{
   if(process.env.CHECK_MEDIA==='1'){
     const seconds=Number(execFileSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',audio]));
     assert.ok(lines.at(-1)[0]<seconds);
-    execFileSync('ffmpeg',['-v','error','-xerror','-i',audio,'-f','null','-']);
+    const scan=spawnSync('ffmpeg',['-hide_banner','-nostats','-xerror','-i',audio,
+      '-af','silencedetect=n=-35dB:d=0.18','-f','null','-'],{encoding:'utf8'});
+    assert.equal(scan.status,0);
+    const pauses=[...scan.stderr.matchAll(/silence_end: ([.\d]+) \| silence_duration: ([.\d]+)/g)]
+      .map(([,end,len])=>[end-len,Number(end)]);
+    lines.forEach(([start],i)=>{
+      if(!i || !/[.?!]$/.test(lines[i-1][1].trim()))return;
+      assert.ok(pauses.some(([a,b])=>a<start-.28 && b>start+.02),'Pausa sem silêncio em '+id+' '+start);
+    });
   }
 });

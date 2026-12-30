@@ -95,6 +95,34 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     lastTune=performance.now();
     avatar()?.setSpeed(speed);
   }
+  // Nas gravações do acervo, há silêncio antes da próxima frase.
+  // A datilologia pode levar mais tempo que a pronúncia de nomes próprios.
+  // Espere nessa pausa pela última glosa, sem truncar áudio ou sinais.
+  const breaks=track.flatMap((row,i)=>i && /[.?!]$/.test(track[i-1][1].trim())
+    ? [{at:row[0],last:bounds[i]-1}] : []);
+  let hold=null;
+  function matchSentence(progress,total){
+    if(!total || !progress || !signing || signsDone || speechDone)return;
+    const offset=bounds[startIndex];
+    const k=offset+Math.round((progress-1)*(bounds.at(-1)-offset)/total);
+    if(hold){
+      if(k>=hold.last){
+        hold=null;
+        control.message='';
+        notify();
+        startAudio();
+      }
+      return;
+    }
+    if(audio.paused || audio.seeking)return;
+    const time=audio.currentTime;
+    const next=breaks.find(b=>k<b.last && time>=b.at-.24 && time<b.at-.04);
+    if(!next)return;
+    hold=next;
+    control.message='Acompanhando a Lia…';
+    audio.pause();
+    notify();
+  }
   function tune(progress,total){
     if(!Number.isFinite(audio.duration)||!total)return;
     if(duration!==audio.duration)plan();
@@ -172,6 +200,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     notify();
   }
   function reset() {
+    hold=null;
     ++revision;
     loading = started = signing = speechDone = signsDone = finished = false;
     control.message = "";
@@ -193,7 +222,8 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     lastChange = performance.now();
     lastTune = performance.now();
     if (started && !signsDone) avatar()?.play();
-    if (signing || signsDone) startAudio();
+    if(hold)control.message='Acompanhando a Lia…';
+    else if(signing || signsDone)startAudio();
     begin();
     notify();
   }
@@ -249,6 +279,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
         tune(progress, total);
         lastChange = performance.now();
       }
+      matchSentence(progress,total);
       if (!audio.paused && !speechDone) glide();
     }
     if (
@@ -259,6 +290,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
       progress >= total
     ) {
       signsDone = true;goal=1;
+      if(hold){hold=null;control.message='';startAudio();notify()}
     }
     if (!signsDone && performance.now() - lastChange > 60000)
       return onFailure();
@@ -285,6 +317,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     pause,
     resume,
     seek,
+    get waitingForSign(){return !!hold},
     get nominalRate(){return requested},
     changeRate(value){
       requested=value;

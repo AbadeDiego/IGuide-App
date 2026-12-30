@@ -8,7 +8,7 @@ Abra um dos 13 atrativos na lista, no mapa, no guia ou em Salvos e escolha **Lib
 - **Auto** ajusta a resolução conforme o dispositivo e a fluidez da animação. A opção **Leve** reduz o custo gráfico. **Nítido** aumenta a resolução.
 - **CC** alterna as legendas. **Aa** oferece tamanho, contraste, posição, cores e transparência. Confirme com **OK**.
 - Em tela cheia, os controles se ocultam após 3,2 segundos de reprodução e reaparecem ao toque. Com leitor de tela nativo ou interação por teclado, os controles continuam acessíveis.
-- O tempo da fala determina a legenda. O avanço das glosas ajusta suavemente os gestos e o ritmo da narração. Um salto recomeça a frase para preservar o sinal completo. O alinhamento é aproximado. O player espera voz e gestos terminarem.
+- O tempo da fala determina a legenda. O avanço das glosas ajusta suavemente os gestos e o ritmo da narração. Se um nome soletrado exige mais tempo, a fala pode esperar no silêncio entre duas frases. O teste de mídia confirma no áudio cada janela de silêncio utilizada. Um salto recomeça a frase para preservar o sinal completo. O alinhamento é aproximado. O player espera voz e gestos terminarem.
 - A tradução funciona sem rede em compilações nativas. Se o aparelho não inicializar WebGL e WebAssembly, a transcrição ou o resumo permanecem disponíveis. Em aparelhos com pouca memória, teste a opção Leve.
 
 ## Origem e preparação
@@ -32,3 +32,9 @@ python test/lia_browser.py
 ```
 
 A checagem de mídia exige FFmpeg. O teste de navegador usa o avatar real em Chromium com WebGL e a interface Expo para web. O teste Android em `test/emulator.sh` usa uma instalação nova em emulador descartável com KVM e APK x86_64 local. Não rode esse script em aparelho pessoal. O Expo Go não inclui o diretório nativo gerado. Refaça o prebuild ao alterar áudio, glosas ou motor. A nova versão requer binário atualizado. Teste também VoiceOver, TalkBack, interrupções por chamadas, rotação, consumo de memória, sincronismo em aparelhos físicos e a qualidade linguística das 23 fichas.
+
+### Reprodução integral
+
+Depois de preparar a Lia, use `CHROMIUM=/caminho/do/chromium python test/lia_tour.py` com Playwright. Sem argumentos, o teste toca todas as 13 narrações sem rede. Para conferir uma seleção, acrescente os identificadores, por exemplo `padre-cicero ponte`. A variável CHROMIUM é opcional com o Chromium instalado pelo Playwright.
+
+O teste informa a maior demora amostrada na atualização das legendas e estima em segundos o quanto a glosa atual ficou fora da janela da frase. A estimativa usa o contador de glosas do motor. A revisão de fluência e significado requer avaliação humana.

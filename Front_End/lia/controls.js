@@ -233,7 +233,7 @@ audio.addEventListener('guidechange',()=>{
   }
 });
 audio.addEventListener('pause',()=>{
-  if(!audio.ended && linked(audio)?.playing && !audio.seeking && audio.paused && !linked(audio).message)onPause();
+  if(!audio.ended && linked(audio)?.playing && !linked(audio).waitingForSign && !audio.seeking && audio.paused && !linked(audio).message)onPause();
 });
 play.onclick=()=>{
   const link=linked(audio);
