@@ -1,3 +1,4 @@
+import {usePalette} from './theme';
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 
@@ -17,5 +18,5 @@ export function Type({ title, style, ...props }) {
   const heading = title || props.accessibilityRole === 'header';
   const family = heading ? (weight >= 700 ? 'OpenSansBold' : 'OpenSansSemi') :
     (weight >= 600 ? 'PoppinsSemi' : weight >= 500 ? 'PoppinsMedium' : 'Poppins');
-  return <Text {...props} style={[{color:'#16182E'},style,larger,{fontFamily:family,fontWeight:'normal'}]} />;
+  return <Text {...props} style={[{color:usePalette().ink},style,larger,{fontFamily:family,fontWeight:'normal'}]} />;
 }

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; worker-src blob:; frame-src 'self' about:; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; worker-src blob:; frame-src 'self' about:; media-src 'self' file: blob:">
 <title>Lia · iGuide</title>
 <style>/*STYLE*/</style></head>
 <body>
@@ -22,10 +22,18 @@
 <div class="row">
 <button id="cc" aria-pressed="true" aria-label="Legendas">CC</button>
 <button id="captionStyle" aria-label="Ajustar legendas" aria-controls="captionTools" aria-expanded="false">Aa</button>
+<button id="sizeLia" aria-label="Ajustar tamanho e posição da Lia">Lia</button>
 <button id="expand">Tela cheia</button>
 </div>
 <div id="message" role="status"></div>
 </div>
+<dialog id="framing" aria-label="Ajustar Lia">
+<strong>Enquadramento da Lia</strong>
+<label>Tamanho<input id="zoomLia" type="range" min="75" max="130" step="5"></label>
+<label>Horizontal<input id="xLia" type="range" min="-22" max="22"></label>
+<label>Vertical<input id="yLia" type="range" min="-22" max="22"></label>
+<div class="row"><button id="resetLia">Centralizar</button><button id="okLia">Concluir</button></div>
+</dialog>
 <dialog id="settings" aria-label="Preferências das legendas">
 <div id="captionPages" class="row">
 <button data-page="style" aria-pressed="true">Estilo</button>

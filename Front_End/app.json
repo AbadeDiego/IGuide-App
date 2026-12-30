@@ -3,14 +3,14 @@
     "name": "iGuide Cabrobó",
     "slug": "iguide-cabrobo",
     "scheme": "iguidecabrobo",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "default",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "br.com.iguide.cabrobo",
       "supportsTablet": false,
-      "buildNumber": "1",
+      "buildNumber": "3",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "pt_BR"
       }
@@ -21,9 +21,8 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0C1042"
       },
-      "versionCode": 1,
+      "versionCode": 3,
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -63,13 +62,28 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
+          "microphonePermission": "O iGuide usa o microfone somente quando você toca em Voz para dar um comando, como abrir o mapa.",
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
       ],
       "expo-asset",
-      "./lia/withLia.js"
+      "./lia/withLia.js",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O iGuide usa o microfone somente quando você toca em Voz para dar um comando, como abrir o mapa.",
+          "speechRecognitionPermission": "O iGuide reconhece comandos em português para controlar a narração e navegar pelas histórias."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "backgroundColor": "#0C1042",
+          "imageWidth": 144
+        }
+      ]
     ]
   }
 }

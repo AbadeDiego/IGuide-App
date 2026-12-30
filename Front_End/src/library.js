@@ -1,9 +1,9 @@
+import {parseIds} from './actions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const key = 'iguide.cabrobo.saved.v1';
 export async function loadSaved() {
-  const ids = JSON.parse(await AsyncStorage.getItem(key) || '[]');
-  return Array.isArray(ids) ? ids : [];
+  return parseIds(await AsyncStorage.getItem(key));
 }
 export async function changeSaved(id) {
   const previous = await loadSaved();

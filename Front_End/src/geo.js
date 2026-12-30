@@ -24,3 +24,10 @@ export function formatDistance(meters) {
     ? Math.round(meters / 10) * 10 + ' m'
     : (meters / 1000).toFixed(1).replace('.', ',') + ' km';
 }
+
+// A margem entre entrar e sair evita alternar o GPS a cada atualização.
+export function needsPrecision(position,stories,precise) {
+  const margin=precise?650:400;
+  if (!Number.isFinite(position?.accuracy) || position.accuracy>300) return true;
+  return stories.some(s=>s.radius>0 && distance(position,s)<=s.radius+margin+position.accuracy);
+}

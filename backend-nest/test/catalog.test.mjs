@@ -46,3 +46,10 @@ test('catálogo em ordem, completo e consistente com o acervo local',async()=>{
 });
 test('história ausente',async()=>assert.equal((await fetch(base+'/stories/ausente')).status,404));
 test('catálogo apenas para leitura',async()=>assert.equal((await fetch(base+'/stories',{method:'POST'})).status,404));
+test('catálogo usa cabeçalhos restritos e recusa identificadores inválidos',async()=>{
+  const response=await fetch(base+'/stories');
+  assert.equal(response.headers.get('x-powered-by'),null);
+  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+  assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+  assert.equal((await fetch(base+'/stories/'+'z'.repeat(81))).status,404);
+});

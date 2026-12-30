@@ -1,8 +1,10 @@
 import React from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { color } from './theme';
+import { usePalette } from './theme';
 
 const paths = {
+  mic:'M9 5a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0V5Zm-4 6a7 7 0 0 0 14 0M12 18v4',
+  search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Zm-2 6 6 6',
   wave: 'M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4',
   compass: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-6-3-1.7 4.3L9 15l1.7-4.3L15 9Z',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-5v5l3 2',
@@ -26,7 +28,9 @@ const paths = {
   stop: 'M6 6h12v12H6z'
 };
 
-export function Icon({ name, size = 22, tint = color.navy }) {
+export function Icon({ name, size = 22, tint }) {
+  const color=usePalette();
+  tint=tint??color.navy;
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
     {name === 'info' ? <>
       <Circle cx="12" cy="12" r="9" stroke={tint} strokeWidth="1.8" fill="none" />

@@ -18,3 +18,4 @@ export async function watchPosition(onPosition, onError) {
 }
 export function processPosition(position) { return discover(position); }
 export function onNotificationOpen() { return () => {}; }
+export function observeBackground(){return ()=>{}}

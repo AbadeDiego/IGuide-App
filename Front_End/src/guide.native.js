@@ -1,3 +1,5 @@
+import {needsPrecision} from './geo';
+import {getSnapshot} from './catalogStore';
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
@@ -27,9 +29,16 @@ async function notify(story) {
   });
 }
 
+const observers=new Set();
+export function observeBackground(listener){
+  observers.add(listener);
+  return ()=>observers.delete(listener);
+}
+
 TaskManager.defineTask(task, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   for (const location of data.locations) {
+    observers.forEach(fn=>fn(location.coords));
     try { await discover(location.coords, notify); }
     catch (error) { console.warn('Falha ao registrar a descoberta', error); }
   }
@@ -84,14 +93,26 @@ export async function stopBackground() {
 }
 
 export async function watchPosition(onPosition, onError) {
-  const subscription = await Location.watchPositionAsync(
-    { accuracy: Location.Accuracy.High, distanceInterval: 10, timeInterval: 4000 },
-    ({ coords }) => onPosition(coords),
-    onError
-  );
-  Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
-    .then(({ coords }) => onPosition(coords)).catch(() => {});
-  return () => subscription.remove();
+  let subscription, closed=false, switching=false;
+  async function subscribe(precise){
+    switching=true;
+    try {
+      const next=await Location.watchPositionAsync({
+        accuracy:precise?Location.Accuracy.High:Location.Accuracy.Balanced,
+        distanceInterval:precise?10:80,timeInterval:precise?4000:15000
+      },({coords})=>{
+        if(closed)return;
+        onPosition(coords);
+        const required=needsPrecision(coords,getSnapshot(),precise);
+        if(!switching && precise!==required)subscribe(required).catch(()=>onError('O GPS permanece no modo anterior.'));
+      },onError);
+      if(closed){next.remove();return}
+      subscription?.remove();
+      subscription=next;
+    } finally {switching=false}
+  }
+  await subscribe(true);
+  return ()=>{closed=true;subscription?.remove()};
 }
 
 export function processPosition(position) {

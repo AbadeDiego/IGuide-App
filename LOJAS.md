@@ -8,6 +8,12 @@
 - Chromium em 390 × 844 com navegação, acionamento do player, transcrição, inclusão e remoção dos salvos, recarga, mapa e descoberta por GPS simulado na Matriz. O navegador não valida o áudio do aparelho, o TalkBack, o VoiceOver ou os serviços nativos.
 - Auditoria de produção sem avisos conhecidos no momento do teste. Há substituições de versões de css-select e minimatch no app. Revalidar com as próximas atualizações do Expo e react-native-svg.
 
+## Versão 1.2.0
+
+- Incluir as permissões de microfone e reconhecimento de fala na revisão de privacidade. Testar permissão negada ou revogada, ausência do pacote de idioma, comando em português sem rede e retorno após interrupção do áudio. Verificar o tratamento de dados pelo serviço do sistema.
+- Conferir a licença das imagens e a identificação das recriações da Ponte e do Arquipélago. Validar a tradução automática com pessoas surdas fluentes em Libras.
+- Em aparelho físico, medir o tempo até o primeiro sinal, memória e temperatura em sessões repetidas. Comparar consumo com GPS perto e longe dos pontos e com o guia parado. Conferir acesso a todos os controles e a leitura com fontes grandes, contraste, modo escuro, TalkBack e VoiceOver.
+
 ## Antes de enviar
 
 1. Verificar disponibilidade e titularidade de `br.com.iguide.cabrobo` nas duas contas. O identificador vem do projeto original. Confirmar créditos, autorizações de mídia, nomes e coordenadas com a equipe de turismo.

@@ -1,3 +1,4 @@
+import {parseIds} from './actions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readCatalog } from './catalogStore';
 import { storiesInRange } from './geo';
@@ -7,8 +8,7 @@ let pending = Promise.resolve();
 const listeners = new Set();
 
 export async function readDiscoveries() {
-  const ids = JSON.parse((await AsyncStorage.getItem(key)) || '[]');
-  return Array.isArray(ids) ? ids : [];
+  return parseIds(await AsyncStorage.getItem(key));
 }
 
 export function subscribeDiscoveries(listener) {
@@ -20,8 +20,8 @@ export function discover(position, notify) {
   const operation = pending.then(async () => {
     const ids = await readDiscoveries();
     const nearby = storiesInRange(position, await readCatalog());
-    if (!nearby.length || ids.includes(nearby[0].id)) return;
-    const next = nearby[0];
+    const next = nearby.find(item=>!ids.includes(item.id));
+    if (!next) return;
     const updated = [...ids, next.id];
     await AsyncStorage.setItem(key, JSON.stringify(updated));
     listeners.forEach(listener => listener(updated, next));

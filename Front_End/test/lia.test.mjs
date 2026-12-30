@@ -88,7 +88,7 @@ test('Pacote local contém todos os sinais, resumos e áudios originais',{skip:!
     assert.equal(key,file);
     return Buffer.from(data,'base64');
   }
-  for(const file of Object.values(manifest.assets))assert.ok(blob(file).length);
+  for(const file of Object.values(manifest.assets).flat())assert.ok(blob(file).length);
   for(const item of [manifest.common,...Object.values(manifest.packs)]){
     assert.equal(blob(item.url).length,item.size);
     for(const [word,[start,end]] of Object.entries(item.offsets)){
@@ -98,6 +98,21 @@ test('Pacote local contém todos os sinais, resumos e áudios originais',{skip:!
   }
   assert.equal(words.size,428);
   for(const id of Object.keys(cues)){
-    assert.deepEqual(blob(id+'.js'),readFileSync('assets/'+id+'.mp3'));
+    assert.deepEqual(readFileSync('public/lia/'+id+'.mp3'),readFileSync('assets/'+id+'.mp3'));
   }
+});
+
+test('O evento de áudio atualiza a legenda mesmo entre ciclos do motor gráfico',async t=>{
+  const {voice,avatar,link}=fixture(t);
+  link.ready();
+  avatar.countGloss={count:1,max:99};
+  await wait(100);
+  voice.currentTime=cues.matriz[3][0]+.01;
+  voice.dispatchEvent(new Event('timeupdate'));
+  assert.equal(link.index,3);
+  link.pause();
+  link.seek(0);
+  assert.equal(link.index,0);
+  link.dispose();
+  assert.equal(linked(voice),undefined);
 });

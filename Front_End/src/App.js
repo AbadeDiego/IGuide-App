@@ -1,5 +1,9 @@
+import {command,matches} from './actions';
+import {Voice} from './Voice';
+import {distance,maxAccuracy} from './geo';
+import * as SplashScreen from 'expo-splash-screen';
 import React, {useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
-import {Alert, AppState, Platform, Pressable, ScrollView, View} from 'react-native';
+import {Alert, Animated, AppState, Platform, Pressable, TextInput, View} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import {setAudioModeAsync} from 'expo-audio';
@@ -12,13 +16,18 @@ import {storiesInRange} from './geo';
 import * as guide from './guide';
 import {Icon} from './Icon';
 import {Type,fonts} from './Type';
-import {Brand, Button, Feature, Navigation, PlaceRow, Section, s} from './MobileUI';
+import {Brand, Button, Carousel, Navigation, PlaceRow, Section, useUI} from './MobileUI';
 import {AccessButton,AccessProvider} from './Access';
 import {Story} from './Story';
 import {loadSaved, changeSaved} from './library';
 
+if(Platform.OS!=='web')SplashScreen.preventAutoHideAsync().catch(()=>{});
 const hasDemo = Platform.OS==='web' && (globalThis.__IGUIDE_DEMO__ || new URLSearchParams(globalThis.location?.search).get('demo')==='1');
 function Explorer() {
+  const {s,color}=useUI();
+  const [query,setQuery]=useState('');
+  const [mini,setMini]=useState(false);
+  const fade=useRef(new Animated.Value(1)).current;
   const stories = useSyncExternalStore(subscribeCatalog, getSnapshot, getSnapshot);
   const catalog = useMemo(() => withMedia(stories), [stories]);
   const [page,setPage]=useState('explore');
@@ -28,7 +37,7 @@ function Explorer() {
   async function toggleSaved() {
     if (saving) return;
     setSaving(true);
-    try { setSaved(await changeSaved(selected)); }
+    try { setSaved(await changeSaved(selected));color.feedback(); }
     catch { Alert.alert('Não foi possível atualizar seus salvos.'); }
     finally { setSaving(false); }
   }
@@ -36,7 +45,19 @@ function Explorer() {
   const [demoIds, setDemoIds] = useState([]);
   const [demoPosition, setDemoPosition] = useState(null);
   const [position, setPosition] = useState(null);
-  const [selected, setSelected] = useState(null);
+  const [selected, select] = useState(null);
+  function setSelected(id){
+    setMini(false);
+    select(id);
+  }
+  useEffect(()=>{
+    if(Platform.OS!=='web')SplashScreen.hideAsync().catch(()=>{});
+    if(color.reduced){fade.setValue(1);return}
+    fade.setValue(.35);
+    const transition=Animated.timing(fade,{toValue:1,duration:220,useNativeDriver:Platform.OS!=='web'});
+    transition.start();
+    return ()=>transition.stop();
+  },[page,color.reduced,fade]);
   const [discovered, setDiscovered] = useState(null);
   const [active, setActive] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,9 +101,7 @@ function Explorer() {
       follow.current = true;
       setActive(true);
       setBackground(true);
-      const cancel = await startWatch();
-      if (mounted && follow.current) cancelWatch.current = cancel;
-      else cancel();
+      cancelWatch.current=guide.observeBackground(setPosition);
     }).catch(() => {});
     return () => {
       mounted = false;
@@ -142,6 +161,8 @@ function Explorer() {
         return;
       }
       await guide.enableBackground();
+      cancelWatch.current?.();
+      cancelWatch.current=guide.observeBackground(setPosition);
       setBackground(true);
     } catch (error) {
       setNotice(error?.message || 'Não foi possível ativar os avisos em segundo plano.');
@@ -162,17 +183,32 @@ function Explorer() {
   const newStory = catalog.find(story => story.id === discovered);
   const shownPosition = demoPosition || position;
 
-  const [spotlight,setSpotlight]=useState('padre-cicero');
-  const featured=catalog.find(story=>story.id===spotlight) || catalog[0];
-  const located=[catalog.find(story=>story.id==='padre-cicero'), ...catalog.filter(story=>story.audio && story.id!=='padre-cicero')].filter(Boolean);
+  const [featured,setFeatured]=useState('padre-cicero');
+  const located=useMemo(()=>[catalog.find(story=>story.id==='padre-cicero'), ...catalog.filter(story=>story.audio && story.id!=='padre-cicero')].filter(Boolean),[catalog]);
   const references=catalog.filter(story=>!story.audio);
-  const places=page==='explore'?located.filter(story=>story.id!==featured.id):located;
+  const nearby=shownPosition?.accuracy!=null && shownPosition.accuracy<=maxAccuracy;
+  const places=nearby?[...located].sort((a,b)=>distance(shownPosition,a)-distance(shownPosition,b)):located;
+  function navigate(id){
+    setQuery('');
+    setPage(id);
+  }
+  function respond(text){
+    const {action,query:term}=command(text);
+    if(['map','guide','saved','explore'].includes(action))return navigate(action);
+    if(action!=='search'||!term)return Alert.alert('Comandos de voz','Diga “mapa”, “salvos”, “guia” ou o nome de um local.');
+    const results=catalog.filter(story=>matches(story,term));
+    if(results.length===1)return setSelected(results[0].id);
+    setPage('explore');
+    setQuery(term);
+  }
+  const results=query.trim()?catalog.filter(story=>matches(story,query)):null;
   const guideButton=<Button label={busy?'Aguarde…':active?'Parar guia':'Ativar guia'}
     icon={active?'stop':'locate'} disabled={busy} onPress={confirmGuide}/>;
   const stateLabel=active?'Guia ativo':'Guia desativado';
   const progress=unlocked.length+' de '+located.length+' descobertas';
-  return <SafeAreaView style={s.root}><StatusBar style="dark"/><View style={s.phone}>
-    <ScrollView key={page} style={s.scroll} contentContainerStyle={s.content}>
+  return <SafeAreaView style={s.root}><StatusBar style={color.dark?"light":"dark"}/><View style={s.phone}>
+    <Animated.ScrollView key={page} keyboardShouldPersistTaps="handled"
+      style={[s.scroll,{opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}]} contentContainerStyle={s.content}>
       <Brand><AccessButton/></Brand>
       {!!notice && <View style={s.info}><Type accessibilityLiveRegion="polite" style={s.small}>{notice}</Type></View>}
       {newStory && <View style={s.info}><View style={s.inline}><View style={s.expand}>
@@ -182,23 +218,29 @@ function Explorer() {
         <Button secondary label="Abrir história" icon="headphone" onPress={()=>{setSelected(newStory.id);setDiscovered(null);}}/></View>}
       {page==='explore' && <>
         <View style={s.intro}><Type accessibilityRole="header" style={s.title}>Histórias de Cabrobó</Type>
-          <Type style={s.body}>Ouça os relatos onde estiver. Durante o passeio, ative o guia para descobrir lugares próximos.</Type></View>
-        {featured && <Feature story={featured} unlocked={unlocked.includes(featured.id)} onOpen={setSelected}/>}
-        <View style={s.inline}>
-          <Pressable style={s.tap} accessibilityRole="button" accessibilityLabel="História anterior" onPress={()=>setSpotlight(located[(located.indexOf(featured)+located.length-1)%located.length].id)}><Icon name="back"/></Pressable>
-          <View style={s.expand}><Type style={[s.micro,{textAlign:'center'}]}>{located.indexOf(featured)+1} de {located.length} histórias</Type></View>
-          <Pressable style={s.tap} accessibilityRole="button" accessibilityLabel="Próxima história" onPress={()=>setSpotlight(located[(located.indexOf(featured)+1)%located.length].id)}><Icon name="chevron"/></Pressable>
         </View>
+        <View style={[s.inline,{backgroundColor:color.light,borderRadius:16,paddingLeft:14,borderWidth:color.contrast?1:0,borderColor:color.ink}]}>
+          <Icon name="search" tint={color.muted} size={18}/>
+          <TextInput accessibilityLabel="Buscar lugares e histórias" placeholder="Buscar lugares e histórias"
+            value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" maxLength={100}
+            placeholderTextColor={color.muted} style={{flex:1,minWidth:0,minHeight:46,color:color.ink,fontSize:15}}/>
+          {query.length>0 && <Pressable style={s.tap} accessibilityRole="button" accessibilityLabel="Limpar busca" onPress={()=>setQuery('')}><Icon name="close" size={18}/></Pressable>}
+          <Voice compact onCommand={respond}/>
+        </View>
+        {results?<View><Type accessibilityLiveRegion="polite" style={s.small}>{results.length?results.length+' resultado(s)':'Nenhum lugar encontrado. Experimente “igreja” ou “ilha”.'}</Type>
+          {results.map(story=><PlaceRow key={story.id} story={story} position={shownPosition} unlocked={unlocked.includes(story.id)} onOpen={setSelected}/>)}</View>:<>
+        <Carousel onSlide={setFeatured} items={located} unlocked={unlocked} onOpen={setSelected}/>
         {guideButton}
-        <View><Section title="Mais histórias" />{places.map(story=><PlaceRow key={story.id} story={story} position={shownPosition}
+        <View><Section title={nearby?"Mais perto de você":"Mais histórias"} />{places.filter(story=>nearby||story.id!==featured).map(story=><PlaceRow key={story.id} story={story} position={shownPosition}
           unlocked={unlocked.includes(story.id)} onOpen={setSelected}/>)}</View>
         <View><Section title="Outros locais do inventário"/><Type style={s.small}>Referências disponíveis para consulta, com localização a confirmar.</Type>
           {references.map(story=><PlaceRow key={story.id} story={story} onOpen={setSelected}/>)}</View>
         <View style={s.panel}><Type accessibilityRole="header" style={s.panelTitle}>Patrimônio imaterial</Type>
-          <Type style={s.small}>O apêndice registra a Festa de Nossa Senhora da Conceição, o Toré do povo Truká, as vaquejadas e as festas juninas.</Type></View></>}
+          <Type style={s.small}>O apêndice registra a Festa de Nossa Senhora da Conceição, o Toré do povo Truká, as vaquejadas e as festas juninas.</Type></View></>}</>}
       {page==='map' && <>
         <View style={s.intro}><Type accessibilityRole="header" style={s.title}>Mapa de Cabrobó</Type><Type style={s.body}>{progress}</Type></View>
         <CabroboMap stories={located} position={shownPosition} unlocked={unlocked} onOpen={setSelected}/>
+        {guideButton}
         <View><Section title="Pontos no mapa"/>{places.map(story=><PlaceRow key={story.id} story={story} position={shownPosition}
           unlocked={unlocked.includes(story.id)} onOpen={setSelected}/>)}</View></>}
       {page==='saved' && <>
@@ -219,6 +261,7 @@ function Explorer() {
         <View style={s.panel}>
           <Type accessibilityRole="header" style={s.panelTitle}>Privacidade</Type>
           <Type style={s.small}>A localização é opcional. O guia compara as coordenadas no aparelho e guarda apenas os identificadores de lugares visitados e salvos. Os avisos são locais. Pare o guia para encerrar o uso da localização ou revogue a permissão nos ajustes do aparelho.</Type>
+          <Type style={s.small}>O modo Voz só usa o microfone ao tocar no botão. O reconhecimento exige suporte local a português do Brasil. O iGuide não salva as gravações. O progresso das histórias e suas preferências ficam no aparelho.</Type>
           <Type style={s.small}>A descrição das fotos usa a voz do sistema, que pode precisar de conexão. O catálogo pode ser atualizado pela internet. Nesse caso, o servidor recebe o endereço IP da conexão, sem suas coordenadas. Não há conta ou publicidade. Remova um salvo pela história. Para apagar todos os registros locais, limpe os dados do app ou exclua o aplicativo.</Type>
         </View>
         {hasDemo && <View><Pressable accessibilityRole="button" accessibilityState={{expanded:simulator}} onPress={()=>setSimulator(!simulator)} style={s.settingsRow}>
@@ -228,14 +271,26 @@ function Explorer() {
               onPress={()=>{simulate(story);setSimulator(false);}} style={s.settingsRow}>
               <View style={s.expand}><Type style={s.small}>{story.name}</Type></View><Icon name="chevron" size={15}/></Pressable>)}</>}</View>}
       </>}
-    </ScrollView>
-    <Navigation page={page} onChange={setPage}/>
-    {opened && <Story key={opened.id} story={opened} saved={saved.includes(opened.id)} saving={saving} onSave={toggleSaved}
+    </Animated.ScrollView>
+    {opened && <Story mini={mini} setMini={setMini} key={opened.id} story={opened} saved={saved.includes(opened.id)} saving={saving} onSave={toggleSaved}
       onClose={()=>setSelected(null)}/>}
+    <Navigation page={page} onChange={navigate}/>
   </View></SafeAreaView>;
+}
+class Recovery extends React.Component{
+  state={failed:false};
+  componentDidCatch(){if(Platform.OS!=='web')SplashScreen.hideAsync().catch(()=>{})}
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    if(!this.state.failed)return this.props.children;
+    return <SafeAreaView style={{flex:1,padding:24,justifyContent:'center',gap:18,backgroundColor:'white'}}>
+      <Type accessibilityRole="alert">Algo interrompeu o passeio. Seus dados locais foram mantidos.</Type>
+      <Button label="Reabrir guia" onPress={()=>this.setState({failed:false})}/>
+    </SafeAreaView>;
+  }
 }
 export default function App() {
   const [loaded,error]=useFonts(fonts);
   if (!loaded && !error) return null;
-  return <SafeAreaProvider><AccessProvider><Explorer/></AccessProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><Recovery><AccessProvider><Explorer/></AccessProvider></Recovery></SafeAreaProvider>;
 }

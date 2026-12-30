@@ -12,9 +12,20 @@ Guia de bolso para Android e iOS, derivado do [iGuide](https://github.com/AbadeD
 | PostgreSQL | 19 |
 | Node.js | 24 |
 
+## Versão 1.2.0 · build 3
+
+O pacote reúne as melhorias de desempenho e estabilidade da 1.1 e a interface da 1.2.
+
+- Em **Explorar**, deslize pelas fotos ou use as setas. A busca aceita nomes e categorias sem exigir acentos. Com o guia ativo, a lista mostra os pontos mais próximos.
+- No **Mapa**, toque em uma foto para ver os atrativos. Amplie com os botões ou com dois dedos. Arraste a imagem ampliada. **Como chegar** envia apenas o destino escolhido ao aplicativo externo de mapas.
+- Na história, use a seta para baixo para ouvir enquanto explora. Toque na miniatura para expandir. O player guarda a posição localmente e reinicia as histórias concluídas. A reprodução ao bloquear a tela permanece desabilitada.
+- A aparência acompanha o sistema. Em **Aa**, ative as opções de leitura, alto contraste e legendas. [Ajustes da Lia](Front_End/LIA.md).
+- Na compilação nativa, toque no microfone de **Explorar** e diga “mapa”, “guia”, “salvos” ou o nome de um local. Na história, **Voz** aceita “ouvir”, “pausar”, “avançar dez segundos”, “voltar dez segundos”, “salvar”, “Libras” ou “voltar”. A narração pausa para escutar. O iGuide solicita o reconhecimento local em pt-BR e não salva gravações. Sem o recurso ou sem permissão, use os controles manuais.
+- O GPS de primeiro plano reduz a frequência fora da região de interesse. Quando o serviço opcional de segundo plano está ativo, a interface reutiliza suas coordenadas. A atualização remota preserva as transcrições e os resumos sincronizados com a versão instalada.
+
 ## Aplicativo
 
-Em `Front_End`, execute `npm ci`, `npm test` e `npx expo-doctor@latest`. Com Android Studio e SDK instalados use `npm run android`. Em macOS com Xcode e CocoaPods use `npm run ios`. Teste a localização em segundo plano com uma compilação nativa. O navegador e o Expo Go têm limitações para esse recurso.
+Em `Front_End`, execute `npm ci`, `npm run lia`, `npm test` e `npx expo-doctor@latest`. Com Android Studio e SDK instalados use `npm run android`. Em macOS com Xcode e CocoaPods use `npm run ios`. Teste a localização em segundo plano com uma compilação nativa. O navegador e o Expo Go têm limitações para esse recurso.
 
 Os 13 áudios, fotografias, mapas e as 10 fichas adicionais acompanham o aplicativo. Salvos e descobertas são independentes. O catálogo funciona sem internet ou login. Para atualizar os textos, configure `EXPO_PUBLIC_API_URL` com a URL HTTPS que termina em `/api/v1` antes de gerar os pacotes. Não coloque segredos em variáveis públicas. Sem URL, o app usa o catálogo local. A atualização do servidor deve manter os identificadores e o conteúdo compatível com as narrações.
 

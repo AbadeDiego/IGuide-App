@@ -1,10 +1,11 @@
 # Libras com Lia
 
-Ao abrir o iGuide, escolha **Ativar acessibilidade**. Se preferir ativar mais tarde, toque em **Aa** no cabeçalho. As preferências de leitura e das legendas ficam no aparelho. A ativação é pedida em cada nova sessão. A descrição de cada foto usa a voz do sistema e tem alternativa em texto.
+Ao abrir o iGuide, escolha **Ativar acessibilidade**. Se preferir ativar mais tarde, toque em **Aa** no cabeçalho. As preferências de leitura e das legendas ficam no aparelho. A escolha é lembrada após reiniciar. A descrição de cada foto usa a voz do sistema e tem alternativa em texto.
 
 Abra um dos 13 atrativos na lista, no mapa, no guia ou em Salvos e escolha **Libras com Lia**. A voz nativa e a audiodescrição param antes de o player local assumir a narração. A Lia inicia no começo da frase atual. Ao fechar, a posição e a velocidade escolhida voltam ao player nativo em pausa. As dez fichas sem narração usam a tradução do resumo. A tradução automática e a datilologia requerem revisão por pessoas fluentes em Libras.
 
-- A opção **Leve** reduz o custo gráfico. **Nítido** aumenta a resolução.
+- **Lia** permite ajustar tamanho e posição. Use **Centralizar** para restaurar o enquadramento.
+- **Auto** ajusta a resolução conforme o dispositivo e a fluidez da animação. A opção **Leve** reduz o custo gráfico. **Nítido** aumenta a resolução.
 - **CC** alterna as legendas. **Aa** oferece tamanho, contraste, posição, cores e transparência. Confirme com **OK**.
 - Em tela cheia, os controles se ocultam após 3,2 segundos de reprodução e reaparecem ao toque. Com leitor de tela nativo ou interação por teclado, os controles continuam acessíveis.
 - O tempo da fala determina a legenda. O avanço das glosas ajusta suavemente os gestos e o ritmo da narração. Um salto recomeça a frase para preservar o sinal completo. O alinhamento é aproximado. O player espera voz e gestos terminarem.
@@ -12,7 +13,7 @@ Abra um dos 13 atrativos na lista, no mapa, no guia ou em Salvos e escolha **Lib
 
 ## Origem e preparação
 
-O plugin Expo em `lia/withLia.js` empacota os recursos nas pastas de assets do Android e do iOS durante o prebuild. O primeiro build precisa de Git e acesso ao [iGuide na revisão original](https://github.com/AbadeDiego/iGuide/tree/9ded572c31ba5be4c8b33f64c7fbf024aab449b1/web/lia) ou de `IGUIDE_LIA_DIR` apontando para os 28 arquivos .part dessa revisão. O script verifica o SHA-256, guarda uma cópia local ignorada pelo Git e separa o dicionário comum e os sinais por ficha. A versão gerada usa os MP3 e as glosas do próprio app. Não depende de um site publicado. Os arquivos gerados incluem o modelo Lia adaptado de Hosana, o motor e os sinais do VLibras. Confirme as licenças e créditos de redistribuição antes das lojas.
+O plugin Expo em `lia/withLia.js` empacota os recursos nas pastas de assets do Android e do iOS durante o prebuild. O primeiro build precisa de Git e acesso ao [iGuide na revisão original](https://github.com/AbadeDiego/iGuide/tree/9ded572c31ba5be4c8b33f64c7fbf024aab449b1/web/lia) ou de `IGUIDE_LIA_DIR` apontando para os 28 arquivos .part dessa revisão. O script verifica o SHA-256, guarda uma cópia local ignorada pelo Git e separa o dicionário comum e os sinais por ficha. O player nativo e a Lia usam uma única cópia dos MP3 locais. A preparação divide o motor em blocos de até 1,5 MiB e compartilha sinais usados por mais de uma ficha. Não depende de um site publicado. Os arquivos gerados incluem o modelo Lia adaptado de Hosana, o motor e os sinais do VLibras. Confirme as licenças e créditos de redistribuição antes das lojas.
 
 ## Testes
 

@@ -1,9 +1,6 @@
 import React,{forwardRef,useImperativeHandle,useRef} from 'react';
-import {Platform} from 'react-native';
-import {Paths} from 'expo-file-system';
+import {mediaRoot as directory} from './mediaRoot';
 import {WebView} from 'react-native-webview';
-
-const directory=Platform.OS==='android'?'file:///android_asset/lia/':Paths.bundle.uri.replace(/\/?$/,'/')+'lia/';
 const source={uri:directory+'index.html'};
 export const LiaFrame=forwardRef(function LiaFrame({receive,fail},ref){
   const web=useRef(null);

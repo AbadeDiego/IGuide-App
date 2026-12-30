@@ -109,8 +109,10 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     if(dt<.066)return;
     lastTune=now;
     voice(now);
-    const step=.34*dt;
-    speed+=clamp((target-speed)*(1-Math.exp(-dt/.58)),-step,step);
+    // Evita acelerar bruscamente mãos e expressões durante a datilologia.
+    const spelling=spell(bounds[startIndex]+count-1);
+    const step=(spelling ? .25:.34)*dt;
+    speed+=clamp((target-speed)*(1-Math.exp(-dt/(spelling ? .72:.58))),-step,step);
     if(Math.abs(speed-sent)>.012){
       sent=speed;
       avatar()?.setSpeed(sent);
@@ -208,6 +210,14 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     if (ready && control.playing) seekTimer = setTimeout(begin, 140);
     notify();
   }
+  function alignCaption(){
+    if(!signing || !control.playing || signal.aborted)return;
+    const index=indexAt(audio.currentTime);
+    if(index!==control.index){
+      control.index=index;
+      notify();
+    }
+  }
   function tick() {
     if (signal.aborted || !ready) return;
     const player = avatar();
@@ -252,12 +262,9 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     }
     if (!signsDone && performance.now() - lastChange > 60000)
       return onFailure();
-    const index = indexAt(audio.currentTime);
+    alignCaption();
     if (signsDone && !audio.ended) voice(performance.now());
-    if (index !== control.index && signing) {
-      control.index = index;
-      notify();
-    }
+
     if (audio.ended && !speechDone) {
       speechDone = true;
       control.message = "Concluindo sinais…";
@@ -305,6 +312,7 @@ export function linkPlayback(audio, track, avatar, onFailure, library) {
     },
   };
   links.set(audio, control);
+  audio.addEventListener('timeupdate',alignCaption,{signal});
   const timer = setInterval(tick, 35);
   document.addEventListener(
     "visibilitychange",

@@ -9,6 +9,7 @@ const listeners = new Set();
 let snapshot = bundledStories;
 let hydration;
 let syncing;
+let lastSuccess=0;
 
 function publish(rows) {
   if (!rows) return;
@@ -43,6 +44,7 @@ async function sync() {
     if (!response.ok) return;
     const rows = pilotCatalog(await response.json(), bundledStories);
     if (!rows) return;
+    lastSuccess=Date.now();
     publish(rows);
     await AsyncStorage.setItem(cacheKey, JSON.stringify(rows));
   } catch {
@@ -53,7 +55,7 @@ async function sync() {
 }
 
 export function refreshCatalog() {
-  if (!base) return Promise.resolve();
+  if (!base || Date.now()-lastSuccess<300000) return Promise.resolve();
   if (!syncing) syncing = sync().finally(() => { syncing = null; });
   return syncing;
 }

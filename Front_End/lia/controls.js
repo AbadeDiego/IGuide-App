@@ -6,7 +6,7 @@ let prefs={},suspended=false,startedSession=false,full=false,closed=false,track,
 const get=(key,fallback)=>prefs[key]??fallback;
 function sendHost(message){
   if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(message));
-  else if(parent!==window)parent.postMessage(message,'*');
+  else if(parent!==window)parent.postMessage(message,location.origin);
 }
 function put(key,value){
   prefs[key]=value;
@@ -18,16 +18,20 @@ function exitLia(){
   const time=audio.currentTime,rate=linked(audio)?.nominalRate;
   stopLibras();
   audio.pause();
-  if(mediaUrl)URL.revokeObjectURL(mediaUrl);
+  clearTimeout(hideTimer);
+  audio.onerror=null;
+  audio.removeAttribute('src');
+  audio.load();
+  pending.clear();
   sendHost({type:'exit',time,rate});
 }
 let keyboard=false;
 function reveal(){
   deck.classList.remove('quiet');
   clearTimeout(hideTimer);
-  if(full && !dialog.open && !get('reader',false) && (linked(audio)?.playing || !track))
+  if(full && !dialog.open && !framing.open && !get('reader',false) && (linked(audio)?.playing || !track))
     hideTimer=setTimeout(()=>{
-      if(!keyboard && !dialog.open)deck.classList.add('quiet');
+      if(!keyboard && !dialog.open && !framing.open)deck.classList.add('quiet');
     },3200);
 }
 function setFull(value){
@@ -37,7 +41,23 @@ function setFull(value){
   sendHost({type:'full',value});
   reveal();
 }
+const framing=$('#framing');
 function installTools(){
+  const controls=['zoomLia','xLia','yLia'].map(id=>$('#'+id));
+  function setView(values){
+    controls.forEach((control,i)=>control.value=values[i]);
+  }
+  setView(get('framing',[100,0,0]));
+  function resize(){
+    put('framing',controls.map(el=>el.valueAsNumber));
+    current?.fit?.();
+  }
+  $('#sizeLia').onclick=()=>{framing.showModal();reveal()};
+  $('#okLia').onclick=()=>framing.close();
+  $('#resetLia').onclick=()=>{setView([100,0,0]);resize()};
+  framing.onclose=reveal;
+  controls.forEach(el=>el.oninput=resize);
+  deck.classList.toggle('contrast',!!get('contrast',false));
   const adjust = deck.querySelector("#captionStyle");
   const tools = deck.querySelector("#captionTools");
   const pages = deck.querySelector("#captionPages");
@@ -175,7 +195,8 @@ function onPause(){
   reveal();
 }
 function actionBack(){
-  if(dialog.open)dialog.close();
+  if(framing.open)framing.close();
+  else if(dialog.open)dialog.close();
   else if(full)setFull(false);
   else exitLia();
 }
@@ -195,7 +216,13 @@ document.addEventListener('guideframe',e=>bind(e.detail.doc));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onPause()});
 window.addEventListener('pagehide',exitLia);
 expand.onclick=()=>setFull(!full);
-audio.addEventListener('timeupdate',paint);
+let lastSecond=-1;
+audio.addEventListener('timeupdate',()=>{
+  paint();
+  if(closed || !linked(audio) || lastSecond===Math.floor(audio.currentTime))return;
+  lastSecond=Math.floor(audio.currentTime);
+  sendHost({type:'progress',time:audio.currentTime,rate:linked(audio).nominalRate});
+});
 let previousPlaying=false;
 audio.addEventListener('guidechange',()=>{
   paint();
@@ -244,10 +271,10 @@ window.liaCommand=async function(message){
   cc.setAttribute('aria-pressed',String(get('captions',true)));
   for(const e of [cc,$('#captionStyle'),$('#time'),$('#transport')])e.hidden=!track;
   try{
+    const library=loadLibrary(id);
+    library.catch(()=>{});
     if(track){
-      const bytes=await resource(id+'.js');
-      if(closed)return;
-      mediaUrl=URL.createObjectURL(bytes.slice(0,bytes.size,'audio/mpeg'));
+      mediaUrl=id+'.mp3';
       await new Promise((ok,fail)=>{
         audio.onloadedmetadata=ok;
         audio.onerror=fail;
@@ -259,10 +286,10 @@ window.liaCommand=async function(message){
       audio.onerror=()=>status('Não foi possível reproduzir a narração.');
     }
     $('#librasStatus').textContent='';
-    await openLibras({id},track?audio:null);
+    await openLibras({id},track?audio:null,library);
     if(suspended)onPause();
     paint();
   }catch{status('Não foi possível preparar a tradução local.')}
 };
-window.addEventListener('message',e=>{if(e.source===parent && parent!==window)window.liaCommand(e.data)});
+window.addEventListener('message',e=>{if(e.source===parent && e.origin===location.origin && parent!==window)window.liaCommand(e.data)});
 sendHost({type:'boot'});

@@ -2,12 +2,13 @@ import React, {useEffect, useState} from 'react';
 import {Image, StyleSheet, View} from 'react-native';
 import {useEvent, useEventListener} from 'expo';
 import {VideoView, useVideoPlayer} from 'expo-video';
-import {s} from './MobileUI';
+import {useUI} from './MobileUI';
 import {Type} from './Type';
 import {color} from './theme';
 
 // A narração controla o relógio. O vídeo pode atrasar ou falhar sem atuar no áudio.
-export function TimelineMedia({source, story, playing, time}) {
+export function TimelineMedia({source, story, playing, time, rate}) {
+  const {s}=useUI();
   const video = useVideoPlayer(source, player => {
     player.muted = true;
     player.volume = 0;
@@ -26,9 +27,10 @@ export function TimelineMedia({source, story, playing, time}) {
       return;
     }
     if (status !== 'readyToPlay') return;
-    if (Math.abs(video.currentTime - time) > 1) video.currentTime = time;
+    if(video.playbackRate!==rate)video.playbackRate=rate;
+    if (Math.abs(video.currentTime - time) > .35) video.currentTime = time;
     if (!video.playing) video.play();
-  }, [video, status, time, playing, pastEnd, ended]);
+  }, [video, status, time, rate, playing, pastEnd, ended]);
 
   const visible = hasFrame && status === 'readyToPlay' && !pastEnd && !ended;
   const description = story.videoDescription || ('Imagens de ' + story.name + ' ao longo do tempo.');

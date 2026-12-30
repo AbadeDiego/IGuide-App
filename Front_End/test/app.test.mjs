@@ -54,7 +54,9 @@ test('ícone opaco 1024 × 1024 e identificadores de distribuição',()=>{
   assert.equal(icon.readUInt32BE(20),1024);
   assert.equal(icon[25],2);
   assert.equal(config.expo.android.package,config.expo.ios.bundleIdentifier);
-  assert.ok(config.expo.android.blockedPermissions.includes('android.permission.RECORD_AUDIO'));
+  assert.ok(!config.expo.android.blockedPermissions.includes('android.permission.RECORD_AUDIO'));
+  assert.ok(config.expo.plugins.find(p=>p[0]==='expo-speech-recognition')[1].microphonePermission.includes('Voz'));
+  assert.ok(config.expo.android.blockedPermissions.includes('android.permission.READ_MEDIA_IMAGES'));
 });
 for(const {id} of located) test('mídia e legendas de '+id,()=>{
   const audio='assets/'+id+'.mp3';

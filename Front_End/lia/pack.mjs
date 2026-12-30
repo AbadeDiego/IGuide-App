@@ -12,7 +12,13 @@ export function pack({ assets, signs, durations, summaries }) {
   }
   const engine = {};
   for (const [name, encoded] of Object.entries(assets))
-    engine[name] = save(Buffer.from(encoded, "base64"));
+  {
+    const bytes=Buffer.from(encoded,'base64');
+    const parts=[];
+    const limit=1536*1024;
+    for(let i=0;i<bytes.length;i+=limit) parts.push(save(bytes.subarray(i,i+limit)));
+    engine[name]=parts;
+  }
 
   const packs = {};
   const usage = new Map();
@@ -30,7 +36,7 @@ export function pack({ assets, signs, durations, summaries }) {
   const common = [];
   for (const word of Object.keys(signs)) {
     const ids = usage.get(word);
-    if (!ids || ids.length >= 5 || word.length === 1) common.push(word);
+    if (!ids || ids.length >= 2 || word.length === 1) common.push(word);
     else for (const id of ids) packs[id].push(word);
   }
   function bundle(words) {

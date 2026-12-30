@@ -7,7 +7,7 @@ export function pilotCatalog(value, bundledStories) {
   const rows = [];
   for (const bundled of bundledStories) {
     const row = byId.get(bundled.id);
-    if (!row || !textFields.every(key => typeof row[key] === 'string' && row[key].trim())) return null;
+    if (!row || !textFields.every(key => typeof row[key] === 'string' && row[key].trim() && row[key].length<=5000)) return null;
     const narrative = ['transcript', 'curiosity', 'photoDescription'];
     if (bundled.latitude == null) {
       if (![row.latitude, row.longitude, row.radius].every(value => value === null) ||
@@ -15,10 +15,17 @@ export function pilotCatalog(value, bundledStories) {
     } else if (!narrative.every(key => typeof row[key] === 'string' && row[key].trim()) ||
                !Number.isFinite(row.latitude) || Math.abs(row.latitude) > 90 ||
                !Number.isFinite(row.longitude) || Math.abs(row.longitude) > 180 ||
-               !Number.isSafeInteger(row.radius) || row.radius <= 0) return null;
+               !Number.isSafeInteger(row.radius) || row.radius <= 0 || row.radius>5000) return null;
     const story = Object.fromEntries(Object.keys(bundled).map(key => [key, row[key]]));
     const videoUrl = typeof row.videoUrl === 'string' ? row.videoUrl.trim() : '';
-    story.videoUrl = /^https:\/\/[^/\s]+(?:[/?#]|$)/i.test(videoUrl) ? videoUrl : null;
+    // As legendas e glosas acompanham a gravação local de cada versão.
+    story.transcript=bundled.transcript;
+    if(bundled.latitude==null)story.summary=bundled.summary;
+    story.videoUrl=null;
+    try{
+      const url=new URL(videoUrl);
+      if(url.protocol==='https:' && url.hostname && !url.username && !url.password)story.videoUrl=url.href;
+    }catch{}
     story.videoDescription = typeof row.videoDescription === 'string' ? row.videoDescription.trim() : '';
     rows.push(story);
   }

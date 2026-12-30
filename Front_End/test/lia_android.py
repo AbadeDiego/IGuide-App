@@ -41,6 +41,12 @@ find('Padim|horizonte sertanejo',tap=True)
 app='br.com.iguide.cabrobo'
 pid=adb('shell','pidof',app).strip()
 assert pid
+find('Narração offline')
+find('Ouvir história',tap=True)
+find('Pausar história')
+find('Minimizar player',tap=True)
+find('Pausar história',tap=True)
+find('Expandir player',tap=True)
 find('Libras com Lia',tap=True)
 find('Fechar Libras|Qualidade do avatar|iGuide · Lia')
 find(r'0:0[1-9]|0:[1-5][0-9]',timeout=180)

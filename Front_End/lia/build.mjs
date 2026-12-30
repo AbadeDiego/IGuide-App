@@ -31,8 +31,7 @@ const out='public/lia/';
 rmSync(out,{recursive:true,force:true});
 const manifest=pack(data);
 for(const id of Object.keys(cues)){
-  const audio=readFileSync('assets/'+id+'.mp3').toString('base64');
-  writeFileSync(out+id+'.js','acceptBlob("'+id+'.js","'+audio+'");');
+  writeFileSync(out+id+'.mp3',readFileSync('assets/'+id+'.mp3'));
 }
 const read=file=>readFileSync('lia/'+file,'utf8');
 const sync=read('sync.js').replaceAll('export ','');

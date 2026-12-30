@@ -56,6 +56,12 @@ with sync_playwright() as pw:
     assert t==frame.evaluate('audio.currentTime')
     frame.click('[data-jump="10"]')
     assert frame.evaluate('audio.currentTime')>t+3
+    frame.click('#sizeLia')
+    for key,value in [('zoomLia',110),('xLia',7),('yLia',-4)]:
+        frame.locator('#'+key).evaluate("(el,n)=>{el.value=n;el.dispatchEvent(new Event('input'))}",value)
+    assert frame.evaluate("prefs.framing")==[110,7,-4]
+    assert frame.evaluate("document.querySelector('#signDock iframe').contentDocument.querySelector('#scene').style.left")== '57%'
+    frame.click('#okLia')
     frame.click('#speed')
     assert frame.evaluate('linked(audio).nominalRate')==1.25
     frame.click('#cc')
@@ -86,6 +92,7 @@ with sync_playwright() as pw:
     click('Libras com Lia')
     frame=player()
     assert frame.evaluate("!track && $('#transport').hidden")
+    assert frame.evaluate('prefs.framing')==[110,7,-4]
     assert frame.evaluate("prefs['iguide.libras.captionStyle'].ink==='#ffda52'")
     frame.click('button[aria-label="Fechar Libras"]')
     click('Voltar')
@@ -95,5 +102,46 @@ with sync_playwright() as pw:
     expect(page.get_by_text('Libras com Lia')).to_have_count(0)
     assert not errors,errors
     print('OK: resumo em Libras, persistência e desativação',flush=True)
+    import re
+    page=browser.new_page(viewport={'width':390,'height':844},color_scheme='dark',
+        geolocation={'latitude':-8.52061,'longitude':-39.30717,'accuracy':5},permissions=['geolocation'])
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(url)
+    def by(label):
+        page.get_by_label(label,exact=True).first.click()
+    click('Ativar acessibilidade')
+    by('Próxima história')
+    expect(page.get_by_label('A igreja e a cidade, 2 de 13')).to_be_attached()
+    by('Acessibilidade')
+    click('Alto contraste')
+    click('Ampliar texto')
+    click('Concluir')
+    page.reload()
+    by('Acessibilidade')
+    expect(page.get_by_text('Usar contraste padrão')).to_be_visible()
+    expect(page.get_by_text('Usar texto padrão')).to_be_visible()
+    click('Concluir')
+    page.get_by_label('Buscar lugares e histórias').fill('matriz')
+    click('A igreja e a cidade')
+    by('Ouvir história')
+    by('Minimizar player')
+    click('Mapa')
+    by('Ampliar mapa')
+    expect(page.get_by_text('200%',exact=True)).to_be_visible()
+    elapsed=page.get_by_text(re.compile(r'^0:(?:0[4-9]|[1-5]\d) ·'))
+    expect(elapsed).to_be_visible(timeout=10000)
+    by('Pausar história')
+    position=elapsed.inner_text().split(' ·')[0]
+    page.get_by_label('Expandir player',exact=False).first.click()
+    click('Voltar')
+    click('Explorar')
+    click('A igreja e a cidade')
+    expect(page.get_by_text(position,exact=True)).to_be_visible()
+    click('Voltar')
+    click('Ativar guia')
+    expect(page.get_by_text('História descoberta')).to_be_visible()
+    click('Parar guia')
+    assert not errors,errors
+    print('OK: busca, contraste persistente, mapa, miniplayer, retomada e GPS simulado',flush=True)
     browser.close()
 server.shutdown()

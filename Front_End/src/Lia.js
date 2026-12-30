@@ -3,20 +3,22 @@ import {View,AppState,Pressable} from 'react-native';
 import {LiaFrame} from './LiaFrame';
 import {useAccess} from './Access';
 import {Type} from './Type';
-import {s} from './MobileUI';
+import {useUI} from './MobileUI';
 
 export const Lia=forwardRef(function Lia({session,onExit,onError},ref){
+  const {s,color}=useUI();
   const frame=useRef(null);
   const {reader,prefs,update}=useAccess();
   const [full,setFull]=useState(false);
   const [loaded,setLoaded]=useState(false);
   const done=useRef(false);
   const ready=useRef(false);
-  const fallback=()=>finish({type:'failure'});
+  const last=useRef({time:session.time,rate:session.rate});
+  const fallback=()=>finish({type:'failure',...last.current});
   function finish(data){
     if(done.current)return;
     done.current=true;
-    if(data.type==='failure')onError();
+    if(data.type==='failure')onError(data);
     else onExit(data);
   }
   function back(){
@@ -34,6 +36,7 @@ export const Lia=forwardRef(function Lia({session,onExit,onError},ref){
   function receive(data){
     if(done.current)return;
     switch(data?.type){
+      case 'progress':last.current=data;break;
       case 'boot':
         frame.current?.send({type:'open',...session,prefs:{...prefs,reader}});
         break;
@@ -47,7 +50,7 @@ export const Lia=forwardRef(function Lia({session,onExit,onError},ref){
       case 'exit':case 'failure':finish(data);break;
     }
   }
-  return <View style={{flex:1,backgroundColor:'white',width:'100%',maxWidth:full?undefined:640,alignSelf:'center'}}>
+  return <View style={{flex:1,backgroundColor:color.paper,width:'100%',maxWidth:full?undefined:640,alignSelf:'center'}}>
     {!full && <View style={[s.inline,{paddingHorizontal:12}]}>
       <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Voltar à história" style={s.tap}><Type style={s.rowTitle}>Voltar</Type></Pressable>
       <Type numberOfLines={1} style={[s.micro,{flex:1,textAlign:'right'}]}>{loaded?session.name:'Preparando Libras…'}</Type>
