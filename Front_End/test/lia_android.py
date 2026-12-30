@@ -91,6 +91,19 @@ find('Libras com Lia')
 time.sleep(3)
 assert adb('shell','pidof',app).strip()==pid
 find('Voltar aos pontos de Cabrobó',tap=True)
+find('^Histórias de Cabrobó$')
+# O carrossel e a escala de fonte podem colocar o botão abaixo da dobra.
+# Deslize na tela inicial e confira o mesmo comando também na aba Guia.
+w,h=map(int,re.findall(r'(\d+)x(\d+)',adb('shell','wm','size'))[-1])
+for step in range(5):
+    try:
+        find('Ativar guia',timeout=6)
+        break
+    except AssertionError:
+        if step==4:
+            raise
+        adb('shell','input','swipe',str(w//2),str(h*7//10),str(w//2),str(h*4//10),'650')
+find('^Guia$',tap=True)
 find('Ativar guia')
 assert adb('shell','pidof',app).strip()==pid
 print('OK duas sessões offline e navegação sem reiniciar o app')
